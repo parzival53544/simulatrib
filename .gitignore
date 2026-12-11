@@ -1,0 +1,10 @@
+# vídeo de referência: 21 MB, não precisa ir para o repositório
+video.mp4
+
+# dados locais do assistente
+.workbuddy-ai/
+
+# artefatos de teste e capturas
+.shots/
+.frames/
+*.log

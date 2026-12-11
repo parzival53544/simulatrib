@@ -1,0 +1,12 @@
+# Blueprint do Render — permite subir o site com um clique a partir do repositório.
+# Não é obrigatório: dá para criar o Static Site pela interface também.
+services:
+  - type: web
+    name: simulatrib
+    runtime: static
+    staticPublishPath: .
+    pullRequestPreviewsEnabled: false
+    headers:
+      - path: /index.html
+        name: Cache-Control
+        value: public, max-age=0, must-revalidate
