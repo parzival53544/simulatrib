@@ -1,12 +1,32 @@
-# Blueprint do Render — permite subir o site com um clique a partir do repositório.
-# Não é obrigatório: dá para criar o Static Site pela interface também.
+# Blueprint do Render — publica o sistema de contratos (v3).
+#
+# Como usar: no Render, New + → Blueprint → escolha este repositório.
+# O Render lê este arquivo e cria o serviço sozinho (sem configurar nada à mão).
+#
+# Plano gratuito:
+#   - o disco é efêmero: o banco SQLite volta ao seed (7 perfis, 5 contratos e
+#     documentos de demonstração) a cada deploy ou restart;
+#   - o serviço dorme após 15 min sem acesso — a primeira visita seguinte
+#     demora de 30 a 60 s para acordar.
+# Para dados persistentes: plano pago + disco (descomente as duas seções
+# marcadas abaixo) e aponte SIMULATRIB_DB para o ponto de montagem.
+
 services:
   - type: web
     name: simulatrib
-    runtime: static
-    staticPublishPath: .
-    pullRequestPreviewsEnabled: false
-    headers:
-      - path: /index.html
-        name: Cache-Control
-        value: public, max-age=0, must-revalidate
+    runtime: node
+    rootDir: sistema
+    plan: free
+    buildCommand: ""            # zero dependências: nada para instalar
+    startCommand: node server.js
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"             # node:sqlite exige Node >= 22.5
+      # --- só com disco persistente (plano pago) ---
+      # - key: SIMULATRIB_DB
+      #   value: /var/data/simulatrib.db
+    # disk:
+    #   name: dados
+    #   mountPath: /var/data
+    #   sizeGB: 1

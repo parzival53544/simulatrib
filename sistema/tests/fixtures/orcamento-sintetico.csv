@@ -1,0 +1,12 @@
+﻿Item;Código;Descrição;Unidade;Quantidade;Preço unitário;Total
+1;;SERVIÇOS PRELIMINARES;;;0;
+1.1;93358;Canteiro de obras;m2;150;320,50;48075,00
+1.2;98528;Ligação provisória de água;un;1;1250,00;1250,00
+2;;MOVIMENTO DE TERRA;;;0;
+2.1;93357;Escavação mecanizada;m3;1200;28,90;34680,00
+2.2;93359;Compactação mecanizada;m2;800;6,40;5120,00
+3;;PAVIMENTAÇÃO;;;0;
+3.1;95753;Base de brita graduada;m3;300;118,00;35400,00
+3.2;95754;Impressão asfáltica;m2;4500;4,20;18900,00
+3.3;95755;CBUQ faixa C;t;380;395,00;150100,00
+TOTAL GERAL;;;;;;292525,00

@@ -12,7 +12,7 @@
     tipo: 'unica', nome: '', setor: 'comercio', uf: 'SP', iss: 0.04,
     faturamento: 350000, folhaPct: 0.20, comprasPct: 0.35, despesasPct: 0.15,
     ano: 2026, cbs: 0.087, ibs: 0.177, reducao: null, seletivo: 0,
-    simplesModo: 'credito'
+    simplesModo: 'credito', escalaMax: 4000000
   };
 
   let state = { ...PADRAO };
@@ -813,6 +813,18 @@
     atualizarRotulos();
   }
 
+  /* Marcas da régua recalculadas conforme a escala escolhida. */
+  function marcasDaRegua(max) {
+    const fmtMarca = (v) => {
+      if (v >= 1e6) return (v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 0 }) + ' mi';
+      if (v >= 1e3) return Math.round(v / 1e3) + 'k';
+      return String(v);
+    };
+    const marcas = [0.0025, 0.25, 0.5, 0.75, 1].map((f) => Math.max(10000, Math.round(max * f / 10000) * 10000));
+    marcas[0] = 10000;
+    return marcas.map(fmtMarca);
+  }
+
   function atualizarRotulos() {
     const margem = 1 - state.folhaPct - state.comprasPct - state.despesasPct;
     $('folhaVal').textContent = pct(state.folhaPct, 0);
@@ -820,10 +832,38 @@
     $('despesasVal').textContent = pct(state.despesasPct, 0);
     $('margemVal').textContent = pct(margem);
     $('margemVal').style.color = margem < 0 ? 'var(--danger)' : '';
-    $('fatAnual').textContent = 'Receita anual: ' + brl(state.faturamento * 12);
+    $('fatAnual').textContent = 'Receita anual: ' + brl(state.faturamento * 12) +
+      ' · mensal equivalente: ' + brl(state.faturamento);
+
+    const anualEl = $('fatAnualVal');
+    if (anualEl && document.activeElement !== anualEl) {
+      anualEl.value = (state.faturamento * 12).toLocaleString('pt-BR');
+    }
+    const mensalEl = $('fatVal');
+    if (mensalEl && document.activeElement !== mensalEl) {
+      mensalEl.value = state.faturamento.toLocaleString('pt-BR');
+    }
 
     const r = $('faturamento');
-    const p = ((state.faturamento - r.min) / (r.max - r.min)) * 100;
+    r.max = state.escalaMax;
+    r.step = state.escalaMax <= 4000000 ? 10000 : 100000;
+    r.value = Math.min(state.escalaMax, state.faturamento);
+
+    const ruler = $('fatRuler');
+    if (ruler) {
+      const marcas = marcasDaRegua(state.escalaMax);
+      if (ruler.children.length === marcas.length) {
+        marcas.forEach((m, i) => { ruler.children[i].textContent = m; });
+      } else {
+        ruler.innerHTML = marcas.map((m) => `<span>${m}</span>`).join('');
+      }
+    }
+
+    document.querySelectorAll('#segEscala .seg-btn').forEach((b) => {
+      b.setAttribute('aria-pressed', String(Number(b.dataset.v) === state.escalaMax));
+    });
+
+    const p = ((Math.min(state.escalaMax, state.faturamento) - r.min) / (r.max - r.min)) * 100;
     r.style.setProperty('--fill', p + '%');
     ['folhaPct', 'comprasPct', 'despesasPct'].forEach((id) => {
       const el = $(id);
@@ -858,8 +898,14 @@
         case 'faturamento': state.faturamento = parseInt(t.value, 10); $('fatVal').value = state.faturamento.toLocaleString('pt-BR'); break;
         case 'fatVal': {
           const v = lerFaturamento(t.value);
-          state.faturamento = Math.min(8000000, Math.max(1000, v));
-          $('faturamento').value = Math.min(1200000, state.faturamento);
+          state.faturamento = Math.min(1000000000, Math.max(1000, v));
+          $('faturamento').value = Math.min(state.escalaMax, state.faturamento);
+          break;
+        }
+        case 'fatAnualVal': {
+          const v = lerFaturamento(t.value);
+          state.faturamento = Math.min(1000000000, Math.max(1000, Math.round(v / 12)));
+          $('faturamento').value = Math.min(state.escalaMax, state.faturamento);
           break;
         }
         case 'folhaPct': state.folhaPct = parseInt(t.value, 10) / 100; break;
@@ -874,7 +920,11 @@
     painel.addEventListener('blur', (e) => {
       if (e.target.id === 'fatVal') {
         $('fatVal').value = state.faturamento.toLocaleString('pt-BR');
-        $('faturamento').value = Math.min(1200000, state.faturamento);
+        $('faturamento').value = Math.min(state.escalaMax, state.faturamento);
+        atualizarRotulos();
+      }
+      if (e.target.id === 'fatAnualVal') {
+        $('fatAnualVal').value = (state.faturamento * 12).toLocaleString('pt-BR');
         atualizarRotulos();
       }
     }, true);
@@ -894,6 +944,13 @@
         const grupo = seg.parentElement.id;
         if (grupo === 'segTipo') state.tipo = seg.dataset.v;
         if (grupo === 'segModo') state.simplesModo = seg.dataset.v;
+        if (grupo === 'segEscala') {
+          state.escalaMax = Number(seg.dataset.v);
+          document.querySelectorAll('#segEscala .seg-btn').forEach((b) => b.setAttribute('aria-pressed', String(b === seg)));
+          atualizarRotulos();
+          agendar(true);
+          return;
+        }
         syncControles();
         agendar(true);
       }

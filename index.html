@@ -322,6 +322,22 @@ html[data-theme="dark"] .sector[aria-pressed="true"] { color: var(--brand-600); 
   content: ""; position: absolute; top: 0; left: 50%; width: 1px; height: 3px; background: var(--line-2);
 }
 
+/* régua ampliável + faturamento anual */
+.escala-row {
+  display: flex; align-items: center; gap: 8px; margin-top: 10px;
+}
+.escala-lbl {
+  font-size: 10px; text-transform: uppercase; letter-spacing: .07em;
+  color: var(--ink-3); font-weight: 600;
+}
+.escala-row .seg { flex: 0 0 auto; }
+.escala-row .seg-btn { padding: 3px 8px; font-size: 11px; }
+.field-anual {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; margin-top: 12px; padding-top: 11px; border-top: 1px dashed var(--line);
+}
+.field-anual .field-label { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+
 /* switch */
 .switch-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; }
 .switch-row .txt { font-size: 12.5px; color: var(--ink-2); }
@@ -982,13 +998,28 @@ table.tbl tr.year-active td { background: var(--surface-3); }
             </span>
           </div>
           <div class="range-wrap">
-            <input class="range" id="faturamento" type="range" min="10000" max="1200000" step="5000" value="350000"
+            <input class="range" id="faturamento" type="range" min="10000" max="4000000" step="10000" value="350000"
                    aria-label="Faturamento mensal" aria-valuetext="350 mil reais por mês">
           </div>
           <div class="ruler" id="fatRuler">
-            <span>10k</span><span>180k</span><span>360k</span><span>720k</span><span>1,2M</span>
+            <span>10k</span><span>1 mi</span><span>2 mi</span><span>3 mi</span><span>4 mi</span>
           </div>
-          <p class="step-hint" id="fatAnual" style="margin-top:6px;margin-left:0">Receita anual: R$ 4,2 mi</p>
+          <div class="escala-row">
+            <span class="escala-lbl">Régua</span>
+            <div class="seg" id="segEscala">
+              <button class="seg-btn" data-v="4000000" aria-pressed="true">4 mi</button>
+              <button class="seg-btn" data-v="10000000" aria-pressed="false">10 mi</button>
+              <button class="seg-btn" data-v="50000000" aria-pressed="false">50 mi</button>
+              <button class="seg-btn" data-v="200000000" aria-pressed="false">200 mi</button>
+            </div>
+          </div>
+          <div class="field-anual">
+            <label class="field-label" for="fatAnualVal" style="margin:0">Faturamento anual</label>
+            <span class="val" style="display:flex;align-items:center;gap:3px">R$
+              <input id="fatAnualVal" class="valinput" type="text" inputmode="numeric" value="4.200.000" aria-label="Faturamento anual em reais">
+            </span>
+          </div>
+          <p class="step-hint" id="fatAnual" style="margin-top:6px;margin-left:0">Receita anual: R$ 4,2 mi · mensal equivalente: R$ 350.000</p>
         </div>
 
         <div class="field">
@@ -1922,7 +1953,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Engine;
     tipo: 'unica', nome: '', setor: 'comercio', uf: 'SP', iss: 0.04,
     faturamento: 350000, folhaPct: 0.20, comprasPct: 0.35, despesasPct: 0.15,
     ano: 2026, cbs: 0.087, ibs: 0.177, reducao: null, seletivo: 0,
-    simplesModo: 'credito'
+    simplesModo: 'credito', escalaMax: 4000000
   };
 
   let state = { ...PADRAO };
@@ -2723,6 +2754,18 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Engine;
     atualizarRotulos();
   }
 
+  /* Marcas da régua recalculadas conforme a escala escolhida. */
+  function marcasDaRegua(max) {
+    const fmtMarca = (v) => {
+      if (v >= 1e6) return (v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 0 }) + ' mi';
+      if (v >= 1e3) return Math.round(v / 1e3) + 'k';
+      return String(v);
+    };
+    const marcas = [0.0025, 0.25, 0.5, 0.75, 1].map((f) => Math.max(10000, Math.round(max * f / 10000) * 10000));
+    marcas[0] = 10000;
+    return marcas.map(fmtMarca);
+  }
+
   function atualizarRotulos() {
     const margem = 1 - state.folhaPct - state.comprasPct - state.despesasPct;
     $('folhaVal').textContent = pct(state.folhaPct, 0);
@@ -2730,10 +2773,38 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Engine;
     $('despesasVal').textContent = pct(state.despesasPct, 0);
     $('margemVal').textContent = pct(margem);
     $('margemVal').style.color = margem < 0 ? 'var(--danger)' : '';
-    $('fatAnual').textContent = 'Receita anual: ' + brl(state.faturamento * 12);
+    $('fatAnual').textContent = 'Receita anual: ' + brl(state.faturamento * 12) +
+      ' · mensal equivalente: ' + brl(state.faturamento);
+
+    const anualEl = $('fatAnualVal');
+    if (anualEl && document.activeElement !== anualEl) {
+      anualEl.value = (state.faturamento * 12).toLocaleString('pt-BR');
+    }
+    const mensalEl = $('fatVal');
+    if (mensalEl && document.activeElement !== mensalEl) {
+      mensalEl.value = state.faturamento.toLocaleString('pt-BR');
+    }
 
     const r = $('faturamento');
-    const p = ((state.faturamento - r.min) / (r.max - r.min)) * 100;
+    r.max = state.escalaMax;
+    r.step = state.escalaMax <= 4000000 ? 10000 : 100000;
+    r.value = Math.min(state.escalaMax, state.faturamento);
+
+    const ruler = $('fatRuler');
+    if (ruler) {
+      const marcas = marcasDaRegua(state.escalaMax);
+      if (ruler.children.length === marcas.length) {
+        marcas.forEach((m, i) => { ruler.children[i].textContent = m; });
+      } else {
+        ruler.innerHTML = marcas.map((m) => `<span>${m}</span>`).join('');
+      }
+    }
+
+    document.querySelectorAll('#segEscala .seg-btn').forEach((b) => {
+      b.setAttribute('aria-pressed', String(Number(b.dataset.v) === state.escalaMax));
+    });
+
+    const p = ((Math.min(state.escalaMax, state.faturamento) - r.min) / (r.max - r.min)) * 100;
     r.style.setProperty('--fill', p + '%');
     ['folhaPct', 'comprasPct', 'despesasPct'].forEach((id) => {
       const el = $(id);
@@ -2768,8 +2839,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Engine;
         case 'faturamento': state.faturamento = parseInt(t.value, 10); $('fatVal').value = state.faturamento.toLocaleString('pt-BR'); break;
         case 'fatVal': {
           const v = lerFaturamento(t.value);
-          state.faturamento = Math.min(8000000, Math.max(1000, v));
-          $('faturamento').value = Math.min(1200000, state.faturamento);
+          state.faturamento = Math.min(1000000000, Math.max(1000, v));
+          $('faturamento').value = Math.min(state.escalaMax, state.faturamento);
+          break;
+        }
+        case 'fatAnualVal': {
+          const v = lerFaturamento(t.value);
+          state.faturamento = Math.min(1000000000, Math.max(1000, Math.round(v / 12)));
+          $('faturamento').value = Math.min(state.escalaMax, state.faturamento);
           break;
         }
         case 'folhaPct': state.folhaPct = parseInt(t.value, 10) / 100; break;
@@ -2784,7 +2861,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Engine;
     painel.addEventListener('blur', (e) => {
       if (e.target.id === 'fatVal') {
         $('fatVal').value = state.faturamento.toLocaleString('pt-BR');
-        $('faturamento').value = Math.min(1200000, state.faturamento);
+        $('faturamento').value = Math.min(state.escalaMax, state.faturamento);
+        atualizarRotulos();
+      }
+      if (e.target.id === 'fatAnualVal') {
+        $('fatAnualVal').value = (state.faturamento * 12).toLocaleString('pt-BR');
         atualizarRotulos();
       }
     }, true);
@@ -2804,6 +2885,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Engine;
         const grupo = seg.parentElement.id;
         if (grupo === 'segTipo') state.tipo = seg.dataset.v;
         if (grupo === 'segModo') state.simplesModo = seg.dataset.v;
+        if (grupo === 'segEscala') {
+          state.escalaMax = Number(seg.dataset.v);
+          document.querySelectorAll('#segEscala .seg-btn').forEach((b) => b.setAttribute('aria-pressed', String(b === seg)));
+          atualizarRotulos();
+          agendar(true);
+          return;
+        }
         syncControles();
         agendar(true);
       }

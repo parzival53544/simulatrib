@@ -1,0 +1,3151 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>SimulaTrib — Simulador Tributário · LC 214/2025</title>
+<meta name="description" content="Simulador tributário paramétrico: compare Simples Nacional, Lucro Presumido e Lucro Real, hoje e na Reforma Tributária (LC 214/2025).">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B5D45'/%3E%3Cpath d='M7 23V13M13 23V7M19 23v-8M25 23v-4' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>/* =========================================================================
+   SimulaTrib — Folha de estilo
+   ========================================================================= */
+
+/* ------------------------------- tokens ------------------------------- */
+:root {
+  --paper: #F1F0EB;
+  --surface: #FFFFFF;
+  --surface-2: #F8F7F3;
+  --surface-3: #EFEEE8;
+  --ink: #121A16;
+  --ink-2: #4C5852;
+  --ink-3: #7E8A84;
+  --line: #E1E0D7;
+  --line-2: #CFCEC3;
+
+  --brand: #0B5D45;
+  --brand-600: #0E7355;
+  --brand-400: #35A37C;
+  --brand-soft: #E3EFE9;
+  --brand-tint: #F2F8F5;
+
+  --accent: #E0A82E;
+  --accent-soft: #FBF1D8;
+
+  --danger: #A8442E;
+  --danger-soft: #FBEAE5;
+  --info: #2C5C86;
+  --info-soft: #E8EFF6;
+  --warn: #96690F;
+  --warn-soft: #FBF3E0;
+
+  --shadow-sm: 0 1px 2px rgba(18, 26, 22, .05);
+  --shadow-md: 0 2px 4px rgba(18, 26, 22, .04), 0 12px 28px -12px rgba(18, 26, 22, .16);
+  --shadow-lg: 0 24px 60px -24px rgba(18, 26, 22, .28);
+
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 18px;
+  --r-xl: 24px;
+
+  --mono: ui-monospace, "Cascadia Mono", "SF Mono", "JetBrains Mono", Consolas, "Liberation Mono", monospace;
+  --sans: "Segoe UI Variable Text", "Segoe UI", Inter, system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+
+  --panel-w: 396px;
+  --ease: cubic-bezier(.22, .61, .36, 1);
+}
+
+html[data-theme="dark"] {
+  --paper: #0D1210;
+  --surface: #151C19;
+  --surface-2: #1A2220;
+  --surface-3: #212A26;
+  --ink: #EAF0EC;
+  --ink-2: #A7B4AE;
+  --ink-3: #7B8883;
+  --line: #27312C;
+  --line-2: #35403A;
+
+  --brand: #4FC79B;
+  --brand-600: #63D3A8;
+  --brand-400: #35A37C;
+  --brand-soft: #17322A;
+  --brand-tint: #12211C;
+
+  --accent: #F0BE4E;
+  --accent-soft: #33290F;
+
+  --danger: #E08066;
+  --danger-soft: #33201A;
+  --info: #7FAED8;
+  --info-soft: #17242F;
+  --warn: #DDB264;
+  --warn-soft: #2C2415;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .4);
+  --shadow-md: 0 2px 4px rgba(0, 0, 0, .3), 0 12px 28px -12px rgba(0, 0, 0, .6);
+  --shadow-lg: 0 24px 60px -24px rgba(0, 0, 0, .7);
+}
+
+/* ------------------------------- reset ------------------------------- */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body {
+  margin: 0;
+  overflow-x: clip;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+h1, h2, h3, h4, p, figure, ul, ol { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+input, select { font: inherit; color: inherit; }
+a { color: var(--brand); }
+::selection { background: var(--brand); color: #fff; }
+
+:focus-visible {
+  outline: 2px solid var(--brand-400);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ------------------------------- layout ------------------------------- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 clamp(16px, 3vw, 32px);
+  height: 62px;
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  backdrop-filter: blur(14px) saturate(140%);
+  border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: 11px; margin-right: auto; min-width: 0; }
+.brand-mark {
+  width: 32px; height: 32px; flex: 0 0 32px;
+  display: grid; place-items: center;
+  background: var(--brand);
+  border-radius: 9px;
+  box-shadow: inset 0 -6px 10px rgba(0, 0, 0, .18);
+}
+.brand-mark svg { width: 19px; height: 19px; }
+.brand-text { display: flex; flex-direction: column; line-height: 1.1; min-width: 0; }
+.brand-name { font-weight: 700; font-size: 15px; letter-spacing: -.02em; }
+.brand-sub { font-size: 10.5px; color: var(--ink-3); letter-spacing: .06em; font-family: var(--mono); }
+
+.top-actions { display: flex; align-items: center; gap: 6px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  height: 36px; padding: 0 13px;
+  border-radius: 9px;
+  font-size: 13.5px; font-weight: 600;
+  border: 1px solid transparent;
+  transition: background .16s var(--ease), border-color .16s var(--ease), color .16s var(--ease), transform .1s;
+  white-space: nowrap;
+}
+.btn:active { transform: translateY(1px); }
+.btn-primary { background: var(--brand); color: #fff; }
+.btn-primary:hover { background: var(--brand-600); }
+html[data-theme="dark"] .btn-primary { color: #08221A; }
+.btn-ghost { border-color: var(--line); background: var(--surface); color: var(--ink-2); }
+.btn-ghost:hover { border-color: var(--line-2); color: var(--ink); background: var(--surface-2); }
+.btn-quiet { color: var(--ink-2); }
+.btn-quiet:hover { background: var(--surface-3); color: var(--ink); }
+.btn-icon { width: 36px; padding: 0; }
+
+.shell {
+  display: grid;
+  grid-template-columns: var(--panel-w) minmax(0, 1fr);
+  gap: clamp(20px, 2.4vw, 34px);
+  max-width: 1560px;
+  margin: 0 auto;
+  padding: clamp(18px, 2.4vw, 30px) clamp(16px, 3vw, 32px) 90px;
+  align-items: start;
+}
+
+/* ------------------------------- painel ------------------------------- */
+.panel {
+  position: sticky;
+  top: 80px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-sm);
+  max-height: calc(100vh - 100px);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.panel-head {
+  display: flex; align-items: center; gap: 10px;
+  padding: 16px 20px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.panel-head h2 { font-size: 13px; font-weight: 700; letter-spacing: .02em; }
+.panel-head .reset { margin-left: auto; font-size: 12px; color: var(--ink-3); text-decoration: underline; text-underline-offset: 3px; }
+.panel-head .reset:hover { color: var(--danger); }
+.panel-scroll { overflow-y: auto; overscroll-behavior: contain; }
+.panel, .content, .step, .field, .row-2, .shell > *, .card, .view { min-width: 0; }
+.input, .select, .seg, .sectors, .regimes { min-width: 0; max-width: 100%; }
+.panel-sum { display: none; font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--brand); margin-left: 8px; }
+.panel-toggle { display: none; margin-left: auto; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: var(--brand); padding: 4px 8px; border-radius: 7px; background: var(--brand-soft); }
+.panel-toggle svg { transition: transform .2s var(--ease); }
+.panel.collapsed .panel-toggle svg { transform: rotate(-180deg); }
+.panel.collapsed .panel-scroll { display: none; }
+.panel.collapsed .panel-sum { display: inline; }
+.panel.collapsed .reset { display: none; }
+.panel-scroll::-webkit-scrollbar { width: 8px; }
+.panel-scroll::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 8px; }
+
+.step { padding: 18px 20px 22px; border-bottom: 1px solid var(--line); }
+.step:last-child { border-bottom: 0; }
+.step-head { display: flex; align-items: baseline; gap: 9px; margin-bottom: 15px; }
+.step-num {
+  font-family: var(--mono); font-size: 10.5px; font-weight: 600;
+  color: var(--brand); background: var(--brand-soft);
+  padding: 2px 6px; border-radius: 5px; letter-spacing: .04em;
+}
+.step-title { font-size: 14.5px; font-weight: 700; letter-spacing: -.01em; }
+.step-hint { font-size: 11.5px; color: var(--ink-3); margin-left: auto; }
+
+/* campos */
+.field { margin-bottom: 14px; }
+.field:last-child { margin-bottom: 0; }
+.field-label {
+  display: flex; align-items: baseline; gap: 6px;
+  font-size: 11.5px; font-weight: 600; color: var(--ink-2);
+  margin-bottom: 6px; letter-spacing: .01em;
+}
+.field-label .opt { font-weight: 400; color: var(--ink-3); font-size: 10.5px; }
+.field-label .val {
+  margin-left: auto; font-family: var(--mono); font-size: 12px;
+  color: var(--ink); font-weight: 600;
+}
+.input, .select {
+  width: 100%; height: 40px;
+  padding: 0 11px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  font-size: 14px;
+  transition: border-color .16s, background .16s;
+}
+.input:hover, .select:hover { border-color: var(--line-2); }
+.input:focus, .select:focus {
+  outline: none; border-color: var(--brand-400); background: var(--surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-400) 16%, transparent);
+}
+.input.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' stroke='%237E8A84' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  padding-right: 30px;
+}
+.row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* segmentado */
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--surface-3); padding: 4px; border-radius: 10px; }
+.seg-3 { grid-template-columns: repeat(3, 1fr); }
+.seg-btn {
+  height: 34px; border-radius: 7px; font-size: 12.5px; font-weight: 600; color: var(--ink-2);
+  transition: background .15s, color .15s, box-shadow .15s;
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+}
+.seg-btn[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
+.seg-btn:hover { color: var(--ink); }
+
+/* setores */
+.sectors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.sector {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  padding: 11px 4px 9px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 11px; font-weight: 600; color: var(--ink-2);
+  transition: all .15s var(--ease);
+  text-align: center;
+}
+.sector .emo { font-size: 17px; line-height: 1; filter: saturate(.9); }
+.sector:hover { border-color: var(--line-2); background: var(--surface); }
+.sector[aria-pressed="true"] {
+  border-color: var(--brand); background: var(--brand-tint); color: var(--brand);
+  box-shadow: 0 0 0 1px var(--brand) inset;
+}
+html[data-theme="dark"] .sector[aria-pressed="true"] { color: var(--brand-600); }
+
+/* slider */
+.range-wrap { padding-top: 2px; }
+.range {
+  -webkit-appearance: none; appearance: none;
+  width: 100%; height: 22px; background: transparent; cursor: pointer; display: block;
+}
+.range::-webkit-slider-runnable-track {
+  height: 5px; border-radius: 3px;
+  background: linear-gradient(to right, var(--brand) var(--fill, 40%), var(--surface-3) var(--fill, 40%));
+}
+.range::-moz-range-track { height: 5px; border-radius: 3px; background: var(--surface-3); }
+.range::-moz-range-progress { height: 5px; border-radius: 3px; background: var(--brand); }
+.range::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 18px; height: 18px; margin-top: -6.5px;
+  border-radius: 50%; background: var(--surface);
+  border: 2px solid var(--brand);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .18);
+  transition: transform .12s;
+}
+.range::-webkit-slider-thumb:hover { transform: scale(1.12); }
+.range::-moz-range-thumb {
+  width: 16px; height: 16px; border-radius: 50%;
+  background: var(--surface); border: 2px solid var(--brand);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .18);
+}
+.ruler {
+  display: flex; justify-content: space-between;
+  margin-top: 1px; font-family: var(--mono); font-size: 9.5px; color: var(--ink-3);
+  letter-spacing: .02em;
+}
+.ruler span { position: relative; padding-top: 5px; }
+.ruler span::before {
+  content: ""; position: absolute; top: 0; left: 50%; width: 1px; height: 3px; background: var(--line-2);
+}
+
+/* régua ampliável + faturamento anual */
+.escala-row {
+  display: flex; align-items: center; gap: 8px; margin-top: 10px;
+}
+.escala-lbl {
+  font-size: 10px; text-transform: uppercase; letter-spacing: .07em;
+  color: var(--ink-3); font-weight: 600;
+}
+.escala-row .seg { flex: 0 0 auto; }
+.escala-row .seg-btn { padding: 3px 8px; font-size: 11px; }
+.field-anual {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; margin-top: 12px; padding-top: 11px; border-top: 1px dashed var(--line);
+}
+.field-anual .field-label { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+
+/* switch */
+.switch-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; }
+.switch-row .txt { font-size: 12.5px; color: var(--ink-2); }
+.switch {
+  position: relative; width: 36px; height: 21px; flex: 0 0 36px;
+  background: var(--line-2); border-radius: 20px; transition: background .18s;
+}
+.switch::after {
+  content: ""; position: absolute; top: 3px; left: 3px;
+  width: 15px; height: 15px; border-radius: 50%;
+  background: #fff; transition: transform .18s var(--ease);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .25);
+}
+.switch[aria-checked="true"] { background: var(--brand); }
+.switch[aria-checked="true"]::after { transform: translateX(15px); }
+
+/* ------------------------------- conteúdo ------------------------------- */
+.content { min-width: 0; display: flex; flex-direction: column; gap: clamp(16px, 2vw, 22px); }
+
+/* hero */
+.hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--r-xl);
+  background:
+    radial-gradient(120% 140% at 100% 0%, #17795B 0%, transparent 55%),
+    linear-gradient(160deg, #0C5741 0%, #07392B 100%);
+  color: #EAF5F0;
+  padding: clamp(22px, 3vw, 34px);
+  box-shadow: var(--shadow-md);
+  isolation: isolate;
+}
+.hero::after {
+  content: "";
+  position: absolute; inset: 0;
+  background-image:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .055) 0 1px, transparent 1px 84px),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .04) 0 1px, transparent 1px 84px);
+  z-index: -1;
+  mask-image: radial-gradient(120% 100% at 80% 0%, #000 0%, transparent 72%);
+}
+.hero-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+.eyebrow {
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase;
+  color: #8FD9BE;
+}
+.hero-year {
+  margin-left: auto; display: flex; align-items: center; gap: 6px;
+  font-family: var(--mono); font-size: 11px; color: #A9DCC8;
+  border: 1px solid rgba(255, 255, 255, .16); border-radius: 20px; padding: 4px 10px;
+  background: rgba(255, 255, 255, .05);
+}
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: clamp(18px, 3vw, 34px); align-items: end; }
+.hero h1 {
+  font-size: clamp(28px, 3.4vw, 42px);
+  line-height: 1.04;
+  letter-spacing: -.035em;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.hero h1 .win { color: #F5D67B; }
+.hero-sub { font-size: 13.5px; color: #B4DCCB; max-width: 46ch; }
+.hero-figure { text-align: right; }
+.hero-figure .label { font-size: 11px; color: #8FD9BE; font-family: var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+.hero-figure .big {
+  font-family: var(--mono); font-size: clamp(26px, 3.2vw, 40px); font-weight: 600;
+  letter-spacing: -.03em; line-height: 1.1; margin: 2px 0 6px;
+  font-variant-numeric: tabular-nums;
+}
+.hero-figure .delta {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(245, 214, 123, .14); color: #F5D67B;
+  border: 1px solid rgba(245, 214, 123, .3);
+  padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600;
+}
+.hero-stats {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px;
+  margin-top: 24px; border-top: 1px solid rgba(255, 255, 255, .14);
+  padding-top: 16px;
+}
+.hero-stat { padding-right: 12px; }
+.hero-stat .k { font-size: 10.5px; color: #8FD9BE; font-family: var(--mono); letter-spacing: .04em; }
+.hero-stat .v { font-family: var(--mono); font-size: 16px; font-weight: 600; letter-spacing: -.02em; margin-top: 2px; }
+.hero-stat .v small { font-size: 11px; color: #9ACDB9; font-weight: 400; }
+.hero-note { margin-top: 14px; padding-top: 13px; border-top: 1px solid rgba(255,255,255,.14); }
+.hero-note .k { font-size: 10.5px; color: #8FD9BE; font-family: var(--mono); letter-spacing: .04em; margin-bottom: 3px; }
+.hero-note p { font-size: 13px; color: #C7E4D6; line-height: 1.5; }
+.hero-note b { color: #F5D67B; }
+
+/* tabs */
+.tabs {
+  display: flex; gap: 2px; padding: 4px;
+  background: var(--surface-3); border-radius: 12px;
+  overflow-x: auto; scrollbar-width: none;
+  position: sticky; top: 62px; z-index: 40;
+  border: 1px solid var(--line);
+  isolation: isolate;
+}
+.tabs::before {
+  content: ""; position: absolute; inset: -7px -12px; z-index: -1;
+  background: var(--paper);
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  flex: 1 0 auto; height: 36px; padding: 0 14px;
+  border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--ink-2);
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  transition: background .15s, color .15s;
+  white-space: nowrap;
+}
+.tab:hover { color: var(--ink); }
+.tab[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
+.tab .n {
+  font-family: var(--mono); font-size: 10px; background: var(--brand-soft); color: var(--brand);
+  padding: 1px 5px; border-radius: 4px;
+}
+
+/* cards */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: clamp(18px, 2.2vw, 24px);
+  box-shadow: var(--shadow-sm);
+}
+.card-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 18px; }
+.card-head h3 { font-size: 16px; font-weight: 700; letter-spacing: -.015em; }
+.card-head p { font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
+.card-head .right { margin-left: auto; flex: 0 0 auto; }
+
+.section-title {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 13px; font-weight: 700; letter-spacing: .01em; color: var(--ink-2);
+  margin: 6px 0 -4px;
+}
+.section-title::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+/* comparativo */
+.regimes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.regime {
+  position: relative;
+  display: flex; flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: 18px 18px 16px;
+  transition: border-color .18s, box-shadow .18s, transform .18s var(--ease);
+}
+.regime:hover { border-color: var(--line-2); box-shadow: var(--shadow-md); transform: translateY(-2px); }
+.regime.best {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 1px var(--brand), var(--shadow-md);
+  background: linear-gradient(180deg, var(--brand-tint) 0%, var(--surface) 42%);
+}
+.regime.off { opacity: .62; }
+.regime-top { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; min-height: 22px; }
+.regime-name { font-size: 13.5px; font-weight: 700; letter-spacing: -.01em; }
+.regime-tag {
+  font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 20px;
+  background: var(--brand); color: #fff; letter-spacing: .02em;
+  transform: rotate(-2deg);
+}
+html[data-theme="dark"] .regime-tag { color: #08221A; }
+html[data-theme="dark"] .brand-mark { background: #2E9E76; }
+html[data-theme="dark"] .brand-mark svg path { stroke: #062018; }
+.regime-tag.neutral { background: var(--surface-3); color: var(--ink-2); transform: none; font-weight: 600; }
+.regime-value {
+  font-family: var(--mono); font-size: clamp(20px, 2.1vw, 25px); font-weight: 600;
+  letter-spacing: -.035em; line-height: 1.1; font-variant-numeric: tabular-nums;
+}
+.regime-cap { font-size: 11px; color: var(--ink-3); margin-top: 3px; }
+.regime-bar { height: 5px; border-radius: 3px; background: var(--surface-3); margin: 14px 0 8px; overflow: hidden; }
+.regime-bar i { display: block; height: 100%; border-radius: 3px; background: var(--brand); }
+.regime-bar i.alt { background: var(--line-2); }
+@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.regime-meta { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--ink-2); }
+.regime-meta b { font-family: var(--mono); font-weight: 600; color: var(--ink); }
+.regime-break { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); display: grid; gap: 5px; }
+.regime-break div { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--ink-3); }
+.regime-break div b { font-family: var(--mono); font-weight: 500; color: var(--ink-2); }
+
+/* gráfico de barras comparativo */
+.chart-bars { display: grid; gap: 14px; }
+.chart-row { display: grid; grid-template-columns: 132px minmax(0, 1fr) 92px; align-items: center; gap: 12px; }
+.chart-row .lbl { font-size: 12px; font-weight: 600; color: var(--ink-2); display: flex; align-items: center; gap: 6px; }
+.chart-row .track { height: 26px; background: var(--surface-3); border-radius: 6px; overflow: hidden; position: relative; }
+.chart-row .fill {
+  height: 100%; border-radius: 6px;
+  background: var(--brand);
+  position: relative;
+}
+.chart-row .fill.alt { background: var(--line-2); }
+.chart-row .fill.warn { background: var(--accent); }
+.chart-row .num { font-family: var(--mono); font-size: 12.5px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* projeção */
+.proj-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 10px; }
+.proj-legend span { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--ink-2); }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+svg.chart { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { font-family: var(--mono); font-size: 10px; fill: var(--ink-3); }
+.chart .grid-line { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; }
+.chart .axis-line { stroke: var(--line-2); stroke-width: 1; }
+.chart .series { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.chart .area { opacity: .08; }
+.chart .pt { stroke: var(--surface); stroke-width: 2; }
+
+/* memória de cálculo */
+.ledger { border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
+.ledger-head {
+  display: flex; align-items: center; gap: 10px; padding: 12px 15px;
+  background: var(--surface-2); border-bottom: 1px solid var(--line);
+  font-size: 12px; font-weight: 700;
+}
+.ledger-head .badge-anexo {
+  margin-left: auto; font-family: var(--mono); font-size: 10.5px; font-weight: 600;
+  color: var(--brand); background: var(--brand-soft); padding: 2px 7px; border-radius: 5px;
+}
+.ledger-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px; align-items: baseline;
+  padding: 10px 15px; border-bottom: 1px solid var(--line);
+  font-size: 12.5px;
+}
+.ledger-row:last-child { border-bottom: 0; }
+.ledger-row .q { color: var(--ink-2); }
+.ledger-row .q small { display: block; font-size: 10.5px; color: var(--ink-3); margin-top: 1px; }
+.ledger-row .a { font-family: var(--mono); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.ledger-row.total { background: var(--brand-tint); }
+.ledger-row.total .q { font-weight: 700; color: var(--ink); }
+.ledger-row.total .a { color: var(--brand); font-size: 14.5px; }
+.ledger-row.legal .q { font-size: 11.5px; color: var(--ink-3); font-style: italic; }
+.ledger-row.legal { background: var(--surface-2); }
+.formula {
+  font-family: var(--mono); font-size: 11.5px; color: var(--ink-2);
+  background: var(--surface-2); border: 1px solid var(--line);
+  border-left: 2px solid var(--brand-400);
+  padding: 10px 12px; border-radius: 0 8px 8px 0; margin: 10px 0;
+  overflow-x: auto; white-space: nowrap;
+}
+
+/* matriz */
+.matrix { display: grid; gap: 3px; grid-template-columns: 76px repeat(5, minmax(0, 1fr)); }
+.matrix .mh { font-family: var(--mono); font-size: 9.5px; color: var(--ink-3); text-align: center; padding-bottom: 4px; letter-spacing: .02em; }
+.matrix .ml { font-family: var(--mono); font-size: 9.5px; color: var(--ink-3); display: flex; align-items: center; justify-content: flex-end; padding-right: 6px; }
+.mcell {
+  aspect-ratio: 1.55; border-radius: 6px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 9.5px; font-weight: 600;
+  border: 1px solid transparent; gap: 1px;
+  transition: transform .12s, box-shadow .12s;
+  cursor: default;
+}
+.mcell:hover { transform: scale(1.06); box-shadow: var(--shadow-md); z-index: 2; }
+.mcell.simples { background: var(--brand-soft); color: var(--brand); }
+.mcell.presumido { background: var(--info-soft); color: var(--info); }
+.mcell.real { background: var(--accent-soft); color: var(--warn); }
+.mcell .e { font-size: 8px; font-weight: 500; opacity: .8; }
+.mlegend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; font-size: 11px; color: var(--ink-2); }
+.mlegend span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* timeline reforma */
+.timeline { display: flex; gap: 0; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
+.tl-item { flex: 1 0 92px; position: relative; padding-top: 26px; }
+.tl-item::before {
+  content: ""; position: absolute; top: 9px; left: 0; right: 0; height: 2px; background: var(--line);
+}
+.tl-item:first-child::before { left: 50%; }
+.tl-item:last-child::before { right: 50%; }
+.tl-item .dotp {
+  position: absolute; top: 4px; left: 50%; transform: translateX(-50%);
+  width: 12px; height: 12px; border-radius: 50%;
+  background: var(--surface); border: 2px solid var(--line-2);
+}
+.tl-item.active::before { background: var(--brand); }
+.tl-item.active .dotp { background: var(--brand); border-color: var(--brand); box-shadow: 0 0 0 4px var(--brand-soft); }
+.tl-item .yr { font-family: var(--mono); font-size: 11.5px; font-weight: 700; text-align: center; }
+.tl-item .ds { font-size: 9.5px; color: var(--ink-3); text-align: center; line-height: 1.3; margin-top: 2px; }
+.tl-item.active .yr { color: var(--brand); }
+
+/* alertas */
+.alert {
+  display: flex; gap: 11px; padding: 13px 15px;
+  border-radius: var(--r-md); border: 1px solid var(--line);
+  background: var(--surface-2); font-size: 12.5px; align-items: flex-start;
+}
+.alert .ic { font-size: 15px; line-height: 1.3; flex: 0 0 auto; }
+.alert b { display: block; font-size: 12.5px; margin-bottom: 1px; }
+.alert p { color: var(--ink-2); font-size: 12px; line-height: 1.45; }
+.alert.critico { background: var(--danger-soft); border-color: color-mix(in srgb, var(--danger) 26%, transparent); }
+.alert.critico b { color: var(--danger); }
+.alert.atencao { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 24%, transparent); }
+.alert.atencao b { color: var(--warn); }
+.alert.info { background: var(--info-soft); border-color: color-mix(in srgb, var(--info) 22%, transparent); }
+.alert.info b { color: var(--info); }
+.alert.ok { background: var(--brand-tint); border-color: color-mix(in srgb, var(--brand) 22%, transparent); }
+.alert.ok b { color: var(--brand); }
+.alerts { display: grid; gap: 9px; }
+
+/* composição */
+.comp-bar { display: flex; height: 30px; border-radius: 7px; overflow: hidden; margin: 6px 0 14px; }
+.comp-bar span { display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 9.5px; color: #fff; font-weight: 600; overflow: hidden; white-space: nowrap; transition: filter .15s; }
+.comp-bar span:hover { filter: brightness(1.12); }
+.comp-legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px 14px; }
+.comp-legend div { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--ink-2); white-space: nowrap; min-width: 0; }
+.comp-legend div > span:not(.dot) { overflow: hidden; text-overflow: ellipsis; }
+.comp-legend b { margin-left: auto; font-family: var(--mono); font-weight: 600; color: var(--ink); font-size: 11.5px; }
+
+/* tabela */
+.tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-md); }
+table.tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 520px; }
+table.tbl th {
+  text-align: right; font-size: 10.5px; font-weight: 700; color: var(--ink-3);
+  padding: 10px 12px; background: var(--surface-2); border-bottom: 1px solid var(--line);
+  white-space: nowrap; letter-spacing: .02em;
+}
+table.tbl th:first-child, table.tbl td:first-child { text-align: left; }
+table.tbl td { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+table.tbl td:first-child { font-family: var(--sans); font-weight: 600; }
+table.tbl tr:last-child td { border-bottom: 0; }
+table.tbl td.colbest { background: var(--brand-tint); color: var(--brand); font-weight: 700; }
+table.tbl tr.year-active td { background: var(--surface-3); }
+
+/* plano / checklist */
+.plan { display: grid; gap: 10px; }
+.plan-item { display: flex; gap: 11px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-2); }
+.plan-item .num {
+  font-family: var(--mono); font-size: 10px; font-weight: 700; color: var(--brand);
+  background: var(--brand-soft); width: 22px; height: 22px; border-radius: 6px;
+  display: grid; place-items: center; flex: 0 0 22px; margin-top: 1px;
+}
+.plan-item b { font-size: 12.5px; display: block; }
+.plan-item p { font-size: 11.5px; color: var(--ink-3); line-height: 1.45; }
+
+/* footer */
+.foot {
+  margin-top: 8px; padding: 18px 4px 0; border-top: 1px solid var(--line);
+  display: flex; gap: 16px; flex-wrap: wrap; align-items: center;
+  font-size: 11px; color: var(--ink-3);
+}
+.foot .sep { width: 1px; height: 12px; background: var(--line-2); }
+
+/* modal */
+.modal-back {
+  position: fixed; inset: 0; z-index: 200;
+  background: color-mix(in srgb, #06120D 62%, transparent);
+  backdrop-filter: blur(4px);
+  display: grid; place-items: center;
+  padding: 20px;
+  opacity: 0; pointer-events: none; transition: opacity .18s;
+}
+.modal-back.open { opacity: 1; pointer-events: auto; }
+.modal {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--r-xl); width: min(620px, 100%);
+  max-height: min(80vh, 720px); overflow: hidden;
+  display: flex; flex-direction: column;
+  box-shadow: var(--shadow-lg);
+  transform: translateY(10px) scale(.985); transition: transform .2s var(--ease);
+}
+.modal-back.open .modal { transform: none; }
+.modal-head { display: flex; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+.modal-head h3 { font-size: 15px; font-weight: 700; }
+.modal-head button { margin-left: auto; font-size: 20px; line-height: 1; color: var(--ink-3); width: 32px; height: 32px; border-radius: 8px; }
+.modal-head button:hover { background: var(--surface-3); color: var(--ink); }
+.modal-body { padding: 18px 20px 24px; overflow-y: auto; }
+.gloss { display: grid; gap: 12px; }
+.gloss dt { font-weight: 700; font-size: 13px; }
+.gloss dd { margin: 2px 0 0; font-size: 12.5px; color: var(--ink-2); line-height: 1.5; }
+
+/* toast */
+.toast {
+  position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 16px);
+  background: var(--ink); color: var(--paper);
+  padding: 10px 18px; border-radius: 30px; font-size: 12.5px; font-weight: 600;
+  z-index: 300; opacity: 0; pointer-events: none; transition: all .22s var(--ease);
+  box-shadow: var(--shadow-lg); white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* mobile summary bar */
+.mbar {
+  display: none;
+  position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 70;
+  background: var(--ink); color: var(--paper);
+  border-radius: 16px; padding: 11px 14px;
+  box-shadow: var(--shadow-lg);
+  align-items: center; gap: 12px;
+}
+.mbar .k { font-size: 9.5px; opacity: .65; font-family: var(--mono); letter-spacing: .05em; }
+.mbar .v { font-family: var(--mono); font-size: 16px; font-weight: 600; letter-spacing: -.02em; }
+.mbar button {
+  margin-left: auto; background: var(--accent); color: #2A1D00;
+  padding: 9px 14px; border-radius: 10px; font-size: 12px; font-weight: 700;
+}
+
+.hidden { display: none; }
+.valinput {
+  width: 84px; border: 0; background: transparent;
+  font-family: var(--mono); font-size: 12px; font-weight: 600; text-align: right;
+  padding: 2px 0; border-bottom: 1px dashed var(--line-2); color: var(--ink);
+}
+.valinput:focus { outline: none; border-bottom-color: var(--brand); }
+.view { animation: fadein .22s var(--ease) both; }
+@keyframes fadein { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* ------------------------------ responsivo ------------------------------ */
+@media (max-width: 1180px) {
+  :root { --panel-w: 348px; }
+  .hero-grid { grid-template-columns: 1fr; }
+  .hero-figure { text-align: left; margin-top: 4px; }
+  .hero-stats { grid-template-columns: repeat(2, 1fr); gap: 14px 1px; }
+}
+
+@media (max-width: 900px) {
+  .shell { grid-template-columns: 1fr; gap: 16px; }
+  .panel {
+    position: static; max-height: none; overflow: visible;
+    border-radius: var(--r-lg);
+  }
+  .panel-scroll { overflow: visible; }
+  .regimes { grid-template-columns: 1fr; }
+  .regime { padding: 15px 16px; }
+  .tabs { top: 62px; }
+  .chart-row { grid-template-columns: 96px minmax(0, 1fr) 78px; gap: 8px; }
+  .chart-row .num { font-size: 11.5px; }
+  .mbar { display: flex; }
+  .panel-toggle { display: inline-flex; }
+  .panel.collapsed .panel-head { border-bottom: 0; }
+  .foot { padding-bottom: 60px; }
+  .matrix { grid-template-columns: 62px repeat(5, minmax(0, 1fr)); }
+  .mcell { font-size: 8.5px; aspect-ratio: 1.3; }
+}
+
+@media (max-width: 560px) {
+  body { font-size: 14.5px; }
+  .topbar { height: 56px; padding: 0 14px; }
+  .brand-sub { display: none; }
+  .top-actions .btn-ghost span { display: none; }
+  .top-actions .btn-ghost { padding: 0 10px; }
+  .shell { padding: 14px 12px 100px; }
+  .hero { padding: 20px 18px; border-radius: var(--r-lg); }
+  .hero h1 { font-size: 26px; }
+  .hero-stats { grid-template-columns: 1fr 1fr; gap: 12px 1px; }
+  .card { padding: 16px 15px; border-radius: var(--r-md); }
+  .tabs { top: 56px; border-radius: 10px; }
+  .tab { font-size: 11.5px; padding: 0 8px; gap: 4px; }
+  .tab .n { display: none; }
+  .tabs { gap: 0; }
+  .ledger-row { grid-template-columns: 1fr; gap: 2px; }
+  .ledger-row .a { text-align: left; }
+  .matrix { grid-template-columns: 54px repeat(5, minmax(0, 1fr)); }
+  .mcell { font-size: 8px; aspect-ratio: 1.15; }
+  .mcell .e { display: none; }
+  .sectors { grid-template-columns: repeat(3, 1fr); }
+  .sector { font-size: 10px; padding: 9px 2px 7px; }
+  .sector .emo { font-size: 15px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  html { scroll-behavior: auto; }
+}
+
+/* ------------------------------ impressão ------------------------------ */
+@media print {
+  :root {
+    --paper: #fff; --surface: #fff; --surface-2: #fff; --surface-3: #F4F4F0;
+    --ink: #111; --ink-2: #333; --ink-3: #666; --line: #D9D9D1; --line-2: #C4C4BB;
+    --brand: #0B5D45; --brand-soft: #EAF2EE; --brand-tint: #F4F9F6;
+    --danger-soft: #FBEAE5; --warn-soft: #FBF3E0; --info-soft: #E8EFF6;
+  }
+  @page { size: A4; margin: 13mm 11mm 14mm; }
+  html, body { background: #fff !important; }
+  body { font-size: 9.5pt; overflow: visible; }
+  .topbar, .panel, .tabs, .mbar, .toast, .no-print, .btn, .modal-back { display: none !important; }
+  .shell { display: block; padding: 0; max-width: none; }
+  .content { display: block; }
+  .content > * { margin: 0 0 9px; }
+
+  .print-only { display: block !important; }
+  .report-head {
+    display: flex; align-items: flex-end; gap: 12px;
+    border-bottom: 2px solid #0B5D45; padding-bottom: 7px; margin-bottom: 12px;
+  }
+  .report-head .rh-t { font-size: 13pt; font-weight: 700; letter-spacing: -.02em; }
+  .report-head .rh-s { font-size: 8pt; color: #666; font-family: var(--mono); }
+  .report-head .rh-r { margin-left: auto; text-align: right; font-size: 7.5pt; color: #666; font-family: var(--mono); line-height: 1.4; }
+
+  .hero {
+    background: #0B5D45 !important; color: #fff !important;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    border-radius: 8px; padding: 13px 15px; break-inside: avoid;
+    box-shadow: none !important;
+  }
+  .hero::after { display: none; }
+  .hero h1 { font-size: 19pt; margin-bottom: 3px; }
+  .hero-sub { font-size: 9pt; color: #CFE6DB !important; }
+  .hero-figure .label, .hero-stat .k, .hero-note .k { color: #A9DCC8 !important; }
+  .hero-figure .big { font-size: 18pt; }
+  .hero-stats { margin-top: 10px; padding-top: 9px; gap: 6px 1px; }
+  .hero-stat .v { font-size: 11pt; }
+  .hero-note { margin-top: 9px; padding-top: 8px; }
+  .hero-note p { font-size: 8.5pt; color: #D6EBE0 !important; }
+
+  .card {
+    border: 1px solid #D9D9D1; box-shadow: none; border-radius: 8px;
+    padding: 11px 13px; break-inside: auto; margin-bottom: 9px;
+  }
+  .card-head { margin-bottom: 10px; break-after: avoid; }
+  .card-head h3 { font-size: 11pt; }
+  .card-head p { font-size: 8pt; }
+
+  .regimes { grid-template-columns: repeat(3, 1fr) !important; gap: 7px; }
+  .regime { break-inside: avoid; padding: 10px 11px; border-radius: 7px; }
+  .regime-value { font-size: 12.5pt; }
+  .regime-break { margin-top: 8px; padding-top: 7px; }
+  .regime-break div, .regime-meta, .regime-cap { font-size: 7.5pt; }
+  .regime-name { font-size: 9pt; }
+
+  .alert { break-inside: avoid; padding: 8px 10px; }
+  .alert b { font-size: 8.5pt; }
+  .alert p { font-size: 8pt; }
+
+  .ledger { break-inside: avoid; }
+  .ledger-row { padding: 5px 10px; font-size: 8.5pt; }
+  .ledger-row .a { font-size: 8.5pt; }
+  .ledger-row.total .a { font-size: 10pt; }
+  .formula { font-size: 7.5pt; padding: 6px 8px; margin: 6px 0; white-space: normal; }
+
+  .comp-bar { break-inside: avoid; }
+  .comp-legend { gap: 4px 10px; }
+  .comp-legend div { font-size: 8pt; }
+
+  table.tbl { min-width: 0; font-size: 8pt; }
+  table.tbl th, table.tbl td { padding: 5px 7px; }
+  .tbl-wrap { break-inside: avoid; }
+
+  .matrix { break-inside: avoid; }
+  .mcell { font-size: 7pt; aspect-ratio: auto; height: 34px; }
+  .timeline { break-inside: avoid; }
+  .plan-item { break-inside: avoid; padding: 8px 10px; }
+  .chart-bars { break-inside: avoid; }
+  .chart-row .track { height: 16px; }
+  .proj-legend { margin-bottom: 4px; }
+
+  .view { display: block !important; animation: none !important; opacity: 1 !important; transform: none !important; }
+  .regime-bar i, .chart-row .fill { animation: none !important; opacity: 1 !important; transform: none !important; }
+  #view-comparativo, #view-reforma, #view-memoria, #view-plano { break-before: page; }
+  .foot { border-top: 1px solid #D9D9D1; padding-top: 8px; font-size: 7pt; break-inside: avoid; }
+  .foot .sep { display: none; }
+}
+
+.print-only { display: none; }
+</style>
+</head>
+<body>
+
+<header class="topbar no-print">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M4 19V10M9.3 19V4.5M14.6 19v-7M20 19v-3.2" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>
+    </div>
+    <div class="brand-text">
+      <span class="brand-name">SimulaTrib</span>
+      <span class="brand-sub">LC 214/2025</span>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button class="btn btn-ghost btn-icon" id="themeBtn" title="Alternar tema" aria-label="Alternar tema claro e escuro">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/><circle cx="12" cy="12" r="4.2"/></svg>
+    </button>
+    <button class="btn btn-ghost" id="glossaryBtn" title="Glossário">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5V5.5Z"/><path d="M20 18v3H6.5A2.5 2.5 0 0 1 4 18.5"/></svg>
+      <span>Glossário</span>
+    </button>
+    <button class="btn btn-ghost" id="shareBtn" title="Copiar link do cenário">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.1 0l2.4-2.4a5 5 0 0 0-7.1-7.1L11 4.9"/><path d="M14 11a5 5 0 0 0-7.1 0L4.5 13.4a5 5 0 0 0 7.1 7.1l1.4-1.4"/></svg>
+      <span>Compartilhar</span>
+    </button>
+    <button class="btn btn-primary" id="pdfBtn">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 11l5 5 5-5M4 20h16"/></svg>
+      <span>PDF</span>
+    </button>
+  </div>
+</header>
+
+<main class="shell">
+
+  <!-- ==================== PAINEL DE PARÂMETROS ==================== -->
+  <aside class="panel no-print" aria-label="Parâmetros da simulação">
+    <div class="panel-head">
+      <h2>Parâmetros</h2>
+      <span class="panel-sum" id="panelSum">—</span>
+      <button class="reset" id="resetBtn" type="button">restaurar</button>
+      <button class="panel-toggle" id="panelToggle" type="button" aria-expanded="true" aria-controls="panelScroll">
+        <span>Editar</span>
+        <svg width="12" height="8" viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 1.5 6 6.5 11 1.5"/></svg>
+      </button>
+    </div>
+    <div class="panel-scroll" id="panelScroll">
+
+      <!-- 01 -->
+      <section class="step">
+        <div class="step-head">
+          <span class="step-num">01</span>
+          <span class="step-title">A empresa</span>
+        </div>
+
+        <div class="field">
+          <div class="field-label">Estrutura</div>
+          <div class="seg" id="segTipo" role="group" aria-label="Estrutura da empresa">
+            <button class="seg-btn" type="button" data-v="unica" aria-pressed="true">🏢 Empresa única</button>
+            <button class="seg-btn" type="button" data-v="multiplos" aria-pressed="false">🏬 Filiais</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="nome">Nome ou razão social <span class="opt">opcional</span></label>
+          <input class="input" id="nome" type="text" placeholder="Ex.: Comercial ABC Ltda" autocomplete="organization" maxlength="80">
+        </div>
+
+        <div class="field">
+          <div class="field-label">Setor de atividade</div>
+          <div class="sectors" id="setores" role="group" aria-label="Setor de atividade"></div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label class="field-label" for="uf">Estado</label>
+            <select class="select" id="uf"></select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="iss">ISS</label>
+            <select class="select" id="iss">
+              <option value="0.02">2,0%</option>
+              <option value="0.03">3,0%</option>
+              <option value="0.04" selected>4,0%</option>
+              <option value="0.05">5,0%</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02 -->
+      <section class="step">
+        <div class="step-head">
+          <span class="step-num">02</span>
+          <span class="step-title">Os números</span>
+          <span class="step-hint">mensais</span>
+        </div>
+
+        <div class="field">
+          <div class="field-label">
+            Faturamento mensal
+            <span class="val" style="display:flex;align-items:center;gap:3px">R$
+              <input id="fatVal" class="valinput" type="text" inputmode="numeric" value="350.000" aria-label="Faturamento mensal em reais">
+            </span>
+          </div>
+          <div class="range-wrap">
+            <input class="range" id="faturamento" type="range" min="10000" max="4000000" step="10000" value="350000"
+                   aria-label="Faturamento mensal" aria-valuetext="350 mil reais por mês">
+          </div>
+          <div class="ruler" id="fatRuler">
+            <span>10k</span><span>1 mi</span><span>2 mi</span><span>3 mi</span><span>4 mi</span>
+          </div>
+          <div class="escala-row">
+            <span class="escala-lbl">Régua</span>
+            <div class="seg" id="segEscala">
+              <button class="seg-btn" data-v="4000000" aria-pressed="true">4 mi</button>
+              <button class="seg-btn" data-v="10000000" aria-pressed="false">10 mi</button>
+              <button class="seg-btn" data-v="50000000" aria-pressed="false">50 mi</button>
+              <button class="seg-btn" data-v="200000000" aria-pressed="false">200 mi</button>
+            </div>
+          </div>
+          <div class="field-anual">
+            <label class="field-label" for="fatAnualVal" style="margin:0">Faturamento anual</label>
+            <span class="val" style="display:flex;align-items:center;gap:3px">R$
+              <input id="fatAnualVal" class="valinput" type="text" inputmode="numeric" value="4.200.000" aria-label="Faturamento anual em reais">
+            </span>
+          </div>
+          <p class="step-hint" id="fatAnual" style="margin-top:6px;margin-left:0">Receita anual: R$ 4,2 mi · mensal equivalente: R$ 350.000</p>
+        </div>
+
+        <div class="field">
+          <div class="field-label">
+            Folha de pagamento
+            <span class="val" id="folhaVal">20%</span>
+          </div>
+          <input class="range" id="folhaPct" type="range" min="0" max="60" step="1" value="20" aria-label="Folha de pagamento em percentual da receita">
+          <div class="ruler"><span>0%</span><span>28%</span><span>45%</span><span>60%</span></div>
+        </div>
+
+        <div class="field">
+          <div class="field-label">
+            Compras e insumos
+            <span class="val" id="comprasVal">35%</span>
+          </div>
+          <input class="range" id="comprasPct" type="range" min="0" max="85" step="1" value="35" aria-label="Compras e insumos em percentual da receita">
+          <div class="ruler"><span>0%</span><span>30%</span><span>60%</span><span>85%</span></div>
+        </div>
+
+        <div class="field">
+          <div class="field-label">
+            Outras despesas
+            <span class="val" id="despesasVal">15%</span>
+          </div>
+          <input class="range" id="despesasPct" type="range" min="0" max="60" step="1" value="15" aria-label="Outras despesas em percentual da receita">
+          <div class="ruler"><span>0%</span><span>20%</span><span>40%</span><span>60%</span></div>
+        </div>
+
+        <div class="field">
+          <div class="field-label">Margem operacional estimada</div>
+          <div style="display:flex;align-items:baseline;gap:8px">
+            <span class="mono" id="margemVal" style="font-family:var(--mono);font-size:20px;font-weight:600;letter-spacing:-.02em">30,0%</span>
+            <span style="font-size:11px;color:var(--ink-3)">da receita, antes dos tributos</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 03 -->
+      <section class="step">
+        <div class="step-head">
+          <span class="step-num">03</span>
+          <span class="step-title">A reforma</span>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="ano">Exercício simulado</label>
+          <select class="select" id="ano"></select>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label class="field-label" for="cbs">CBS</label>
+            <input class="input mono" id="cbs" type="number" min="0" max="30" step="0.1" value="8.7" aria-label="Alíquota da CBS em percentual">
+          </div>
+          <div class="field">
+            <label class="field-label" for="ibs">IBS</label>
+            <input class="input mono" id="ibs" type="number" min="0" max="40" step="0.1" value="17.7" aria-label="Alíquota do IBS em percentual">
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="reducao">Tratamento setorial</label>
+          <select class="select" id="reducao"></select>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="seletivo">Imposto Seletivo <span class="opt">sobre a receita</span></label>
+          <input class="input mono" id="seletivo" type="number" min="0" max="30" step="0.5" value="0" aria-label="Imposto Seletivo em percentual">
+        </div>
+
+        <div class="field">
+          <div class="field-label">Simples na reforma</div>
+          <div class="seg" id="segModo" role="group" aria-label="Modelo de tributação do Simples na reforma">
+            <button class="seg-btn" type="button" data-v="fora" aria-pressed="false">Sem crédito</button>
+            <button class="seg-btn" type="button" data-v="credito" aria-pressed="true">Com crédito</button>
+          </div>
+          <p style="font-size:10.5px;color:var(--ink-3);margin-top:6px;line-height:1.4" id="modoHint">
+            DAS sem as parcelas substituídas + IBS/CBS por fora, com crédito sobre insumos. Cenário neutro.
+          </p>
+        </div>
+      </section>
+
+    </div>
+  </aside>
+
+  <!-- ==================== RESULTADOS ==================== -->
+  <div class="content">
+
+    <div class="print-only report-head">
+      <div>
+        <div class="rh-t">Simulação tributária comparativa</div>
+        <div class="rh-s" id="rhSub">SimulaTrib · LC 214/2025</div>
+      </div>
+      <div class="rh-r" id="rhMeta"></div>
+    </div>
+
+    <section class="hero" id="hero" aria-live="polite"></section>
+
+    <nav class="tabs no-print" role="tablist" aria-label="Seções do resultado">
+      <button class="tab" role="tab" data-tab="panorama" aria-selected="true">Panorama</button>
+      <button class="tab" role="tab" data-tab="comparativo" aria-selected="false">Comparativo</button>
+      <button class="tab" role="tab" data-tab="reforma" aria-selected="false">Reforma <span class="n">2027+</span></button>
+      <button class="tab" role="tab" data-tab="memoria" aria-selected="false">Memória</button>
+      <button class="tab" role="tab" data-tab="plano" aria-selected="false">Plano</button>
+    </nav>
+
+    <section class="view" id="view-panorama" role="tabpanel" aria-label="Panorama"></section>
+    <section class="view hidden" id="view-comparativo" role="tabpanel" aria-label="Comparativo"></section>
+    <section class="view hidden" id="view-reforma" role="tabpanel" aria-label="Reforma tributária"></section>
+    <section class="view hidden" id="view-memoria" role="tabpanel" aria-label="Memória de cálculo"></section>
+    <section class="view hidden" id="view-plano" role="tabpanel" aria-label="Plano de ação"></section>
+
+    <footer class="foot">
+      <span>SimulaTrib · simulador paramétrico</span>
+      <span class="sep"></span>
+      <span>Base legal: LC 123/2006 · Res. CGSN 140/2018 · EC 132/2023 · LC 214/2025</span>
+      <span class="sep"></span>
+      <span>Estimativa de planejamento. Não substitui apuração oficial nem parecer contábil.</span>
+    </footer>
+  </div>
+</main>
+
+<!-- barra mobile -->
+<div class="mbar no-print" id="mbar">
+  <div>
+    <div class="k">MELHOR REGIME</div>
+    <div class="v" id="mbarVal">—</div>
+  </div>
+  <button type="button" id="mbarBtn">Ver análise</button>
+</div>
+
+<!-- modal -->
+<div class="modal-back no-print" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modalTitle">Glossário</h3>
+      <button type="button" id="modalClose" aria-label="Fechar">×</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>/* =========================================================================
+   SimulaTrib — Base de dados tributária
+   Fontes: LC 123/2006 (Anexos I a V), Resolução CGSN 140/2018,
+           EC 132/2023 e LC 214/2025.
+   Todos os números são parâmetros de referência — a interface permite editar.
+   ========================================================================= */
+
+const DATA = (() => {
+  'use strict';
+
+  /* ---------- Simples Nacional — Anexos I a V ---------- */
+  // faixas: [limiteSuperiorRBT12, aliquotaNominal, parcelaDeduzir]
+  const ANEXOS = {
+    I: {
+      nome: 'Anexo I',
+      descricao: 'Comércio',
+      faixas: [
+        [180000, 0.0400, 0],
+        [360000, 0.0730, 5940],
+        [720000, 0.0950, 13860],
+        [1800000, 0.1070, 22500],
+        [3600000, 0.1430, 87300],
+        [4800000, 0.1900, 378000]
+      ],
+      // repartição % por tributo, por faixa (normalizada no motor)
+      reparticao: [
+        { irpj: 5.50, csll: 3.50, cofins: 12.74, pis: 2.76, cpp: 41.50, icms: 34.00 },
+        { irpj: 5.50, csll: 3.50, cofins: 12.74, pis: 2.76, cpp: 41.50, icms: 34.00 },
+        { irpj: 5.50, csll: 3.50, cofins: 12.74, pis: 2.76, cpp: 42.00, icms: 33.50 },
+        { irpj: 5.50, csll: 3.50, cofins: 12.74, pis: 2.76, cpp: 42.00, icms: 33.50 },
+        { irpj: 5.50, csll: 3.50, cofins: 12.74, pis: 2.76, cpp: 42.00, icms: 33.50 },
+        { irpj: 13.50, csll: 10.00, cofins: 28.27, pis: 6.13, cpp: 42.10, icms: 0 }
+      ]
+    },
+    II: {
+      nome: 'Anexo II',
+      descricao: 'Indústria',
+      faixas: [
+        [180000, 0.0400, 0],
+        [360000, 0.0730, 5940],
+        [720000, 0.1000, 13860],
+        [1800000, 0.1120, 22500],
+        [3600000, 0.1470, 85500],
+        [4800000, 0.3000, 720000]
+      ],
+      reparticao: [
+        { irpj: 5.50, csll: 3.50, cofins: 11.51, pis: 2.49, cpp: 37.50, ipi: 7.50, icms: 32.00 },
+        { irpj: 5.50, csll: 3.50, cofins: 11.51, pis: 2.49, cpp: 37.50, ipi: 7.50, icms: 32.00 },
+        { irpj: 5.50, csll: 3.50, cofins: 11.51, pis: 2.49, cpp: 37.50, ipi: 7.50, icms: 32.00 },
+        { irpj: 5.50, csll: 3.50, cofins: 11.51, pis: 2.49, cpp: 37.50, ipi: 7.50, icms: 32.00 },
+        { irpj: 5.50, csll: 3.50, cofins: 11.51, pis: 2.49, cpp: 37.50, ipi: 7.50, icms: 32.00 },
+        { irpj: 13.50, csll: 10.00, cofins: 28.27, pis: 6.13, cpp: 42.10, ipi: 0, icms: 0 }
+      ]
+    },
+    III: {
+      nome: 'Anexo III',
+      descricao: 'Serviços (Fator R ≥ 28%)',
+      faixas: [
+        [180000, 0.0600, 0],
+        [360000, 0.1120, 9360],
+        [720000, 0.1350, 17640],
+        [1800000, 0.1600, 35640],
+        [3600000, 0.2100, 125640],
+        [4800000, 0.3300, 648000]
+      ],
+      reparticao: [
+        { irpj: 4.00, csll: 3.50, cofins: 12.82, pis: 2.78, cpp: 43.40, iss: 33.50 },
+        { irpj: 4.00, csll: 3.50, cofins: 14.05, pis: 3.05, cpp: 43.40, iss: 32.00 },
+        { irpj: 4.00, csll: 3.50, cofins: 13.64, pis: 2.96, cpp: 43.40, iss: 32.50 },
+        { irpj: 4.00, csll: 3.50, cofins: 13.64, pis: 2.96, cpp: 43.40, iss: 32.50 },
+        { irpj: 4.00, csll: 3.50, cofins: 12.82, pis: 2.78, cpp: 43.40, iss: 33.50 },
+        { irpj: 13.50, csll: 10.00, cofins: 28.27, pis: 6.13, cpp: 42.10, iss: 0 }
+      ]
+    },
+    IV: {
+      nome: 'Anexo IV',
+      descricao: 'Serviços — CPP recolhida à parte',
+      faixas: [
+        [180000, 0.0450, 0],
+        [360000, 0.0900, 8100],
+        [720000, 0.1020, 12420],
+        [1800000, 0.1400, 39780],
+        [3600000, 0.2200, 183780],
+        [4800000, 0.3300, 828000]
+      ],
+      reparticao: [
+        { irpj: 18.80, csll: 15.20, cofins: 17.67, pis: 3.83, iss: 44.50 },
+        { irpj: 19.80, csll: 15.20, cofins: 20.55, pis: 4.45, iss: 40.00 },
+        { irpj: 19.80, csll: 15.20, cofins: 19.73, pis: 4.27, iss: 41.00 },
+        { irpj: 18.80, csll: 15.20, cofins: 18.77, pis: 4.06, iss: 43.17 },
+        { irpj: 18.80, csll: 15.20, cofins: 18.77, pis: 4.06, iss: 43.17 },
+        { irpj: 19.80, csll: 15.20, cofins: 19.73, pis: 4.27, iss: 41.00 }
+      ]
+    },
+    V: {
+      nome: 'Anexo V',
+      descricao: 'Serviços (Fator R < 28%)',
+      faixas: [
+        [180000, 0.1550, 0],
+        [360000, 0.1800, 4500],
+        [720000, 0.1950, 9900],
+        [1800000, 0.2050, 17100],
+        [3600000, 0.2300, 62100],
+        [4800000, 0.3050, 540000]
+      ],
+      reparticao: [
+        { irpj: 25.00, csll: 15.00, cofins: 14.10, pis: 3.05, cpp: 28.85, iss: 14.00 },
+        { irpj: 23.00, csll: 15.00, cofins: 14.10, pis: 3.05, cpp: 30.85, iss: 14.00 },
+        { irpj: 24.00, csll: 15.00, cofins: 14.92, pis: 3.23, cpp: 29.85, iss: 13.00 },
+        { irpj: 21.00, csll: 15.00, cofins: 15.74, pis: 3.41, cpp: 30.85, iss: 14.00 },
+        { irpj: 23.00, csll: 15.00, cofins: 14.10, pis: 3.05, cpp: 30.85, iss: 14.00 },
+        { irpj: 19.00, csll: 15.00, cofins: 19.73, pis: 4.27, cpp: 29.00, iss: 13.00 }
+      ]
+    }
+  };
+
+  /* ---------- Setores ---------- */
+  const SETORES = {
+    comercio: {
+      label: 'Comércio', emoji: '🛒', anexo: 'I',
+      presuncaoIRPJ: 0.08, presuncaoCSLL: 0.12,
+      icms: true, iss: false, fatorR: false,
+      reducaoReforma: 0,
+      nota: 'Revenda de mercadorias. ICMS no regime atual, IBS na reforma.'
+    },
+    servicos: {
+      label: 'Serviços', emoji: '🛠️', anexo: 'III',
+      presuncaoIRPJ: 0.32, presuncaoCSLL: 0.32,
+      icms: false, iss: true, fatorR: true,
+      reducaoReforma: 0,
+      nota: 'Serviços em geral. Anexo III ou V depende do Fator R.'
+    },
+    industria: {
+      label: 'Indústria', emoji: '🏭', anexo: 'II',
+      presuncaoIRPJ: 0.08, presuncaoCSLL: 0.12,
+      icms: true, iss: false, fatorR: false,
+      reducaoReforma: 0,
+      nota: 'Transformação de insumos. IPI sai, CBS entra.'
+    },
+    tecnologia: {
+      label: 'Tecnologia', emoji: '💻', anexo: 'V',
+      presuncaoIRPJ: 0.32, presuncaoCSLL: 0.32,
+      icms: false, iss: true, fatorR: true,
+      reducaoReforma: 0,
+      nota: 'Software e TI. Fator R costuma decidir entre Anexo III e V.'
+    },
+    saude: {
+      label: 'Saúde', emoji: '🩺', anexo: 'III',
+      presuncaoIRPJ: 0.08, presuncaoCSLL: 0.12,
+      icms: false, iss: true, fatorR: true,
+      reducaoReforma: 0.60,
+      nota: 'Serviços de saúde têm redução de 60% no IBS/CBS.'
+    },
+    construcao: {
+      label: 'Construção', emoji: '🏗️', anexo: 'IV',
+      presuncaoIRPJ: 0.08, presuncaoCSLL: 0.12,
+      icms: false, iss: true, fatorR: false,
+      reducaoReforma: 0.60,
+      nota: 'Anexo IV: CPP não está no DAS, é recolhida separadamente.'
+    }
+  };
+
+  /* ---------- ICMS interno por UF (referência 2026) ---------- */
+  const UFS = {
+    AC: { nome: 'Acre', icms: 0.19 },
+    AL: { nome: 'Alagoas', icms: 0.20 },
+    AP: { nome: 'Amapá', icms: 0.18 },
+    AM: { nome: 'Amazonas', icms: 0.20 },
+    BA: { nome: 'Bahia', icms: 0.205 },
+    CE: { nome: 'Ceará', icms: 0.20 },
+    DF: { nome: 'Distrito Federal', icms: 0.20 },
+    ES: { nome: 'Espírito Santo', icms: 0.17 },
+    GO: { nome: 'Goiás', icms: 0.19 },
+    MA: { nome: 'Maranhão', icms: 0.22 },
+    MT: { nome: 'Mato Grosso', icms: 0.17 },
+    MS: { nome: 'Mato Grosso do Sul', icms: 0.17 },
+    MG: { nome: 'Minas Gerais', icms: 0.18 },
+    PA: { nome: 'Pará', icms: 0.19 },
+    PB: { nome: 'Paraíba', icms: 0.20 },
+    PR: { nome: 'Paraná', icms: 0.195 },
+    PE: { nome: 'Pernambuco', icms: 0.205 },
+    PI: { nome: 'Piauí', icms: 0.21 },
+    RJ: { nome: 'Rio de Janeiro', icms: 0.20 },
+    RN: { nome: 'Rio Grande do Norte', icms: 0.20 },
+    RS: { nome: 'Rio Grande do Sul', icms: 0.17 },
+    RO: { nome: 'Rondônia', icms: 0.195 },
+    RR: { nome: 'Roraima', icms: 0.20 },
+    SC: { nome: 'Santa Catarina', icms: 0.17 },
+    SP: { nome: 'São Paulo', icms: 0.18 },
+    SE: { nome: 'Sergipe', icms: 0.19 },
+    TO: { nome: 'Tocantins', icms: 0.20 }
+  };
+
+  /* ---------- Cronograma da Reforma (EC 132/2023 + LC 214/2025) ---------- */
+  // cbs: alíquota efetiva da CBS no ano
+  // ibsShare: fração da alíquota cheia de IBS
+  // icmsIss: fração remanescente de ICMS/ISS
+  // pisCofins: fração remanescente de PIS/COFINS
+  const CRONOGRAMA = {
+    2026: { curto: '2026 · teste', cbs: 0.0090, ibsShare: 0.001 / 0.177, icmsIss: 1.00, pisCofins: 1.00, seletivo: false,
+            rotulo: 'Ano de teste', fase: 'Transição' },
+    2027: { curto: '2027 · CBS cheia', cbs: 0.0870, ibsShare: 0.001 / 0.177, icmsIss: 1.00, pisCofins: 0.00, seletivo: true,
+            rotulo: 'CBS cheia · PIS/COFINS extintos', fase: 'Transição' },
+    2028: { curto: '2028 · IBS teste', cbs: 0.0870, ibsShare: 0.001 / 0.177, icmsIss: 1.00, pisCofins: 0.00, seletivo: true,
+            rotulo: 'IBS ainda em teste', fase: 'Transição' },
+    2029: { curto: '2029 · IBS 10%', cbs: 0.0870, ibsShare: 0.10, icmsIss: 0.90, pisCofins: 0.00, seletivo: true,
+            rotulo: 'IBS 10% · ICMS/ISS 90%', fase: 'Ramp-up' },
+    2030: { curto: '2030 · IBS 20%', cbs: 0.0870, ibsShare: 0.20, icmsIss: 0.80, pisCofins: 0.00, seletivo: true,
+            rotulo: 'IBS 20% · ICMS/ISS 80%', fase: 'Ramp-up' },
+    2031: { curto: '2031 · IBS 30%', cbs: 0.0870, ibsShare: 0.30, icmsIss: 0.70, pisCofins: 0.00, seletivo: true,
+            rotulo: 'IBS 30% · ICMS/ISS 70%', fase: 'Ramp-up' },
+    2032: { curto: '2032 · IBS 40%', cbs: 0.0870, ibsShare: 0.40, icmsIss: 0.60, pisCofins: 0.00, seletivo: true,
+            rotulo: 'IBS 40% · ICMS/ISS 60%', fase: 'Ramp-up' },
+    2033: { curto: '2033 · definitivo', cbs: 0.0870, ibsShare: 1.00, icmsIss: 0.00, pisCofins: 0.00, seletivo: true,
+            rotulo: 'Sistema definitivo', fase: 'Definitivo' }
+  };
+
+  const ANOS = [2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033];
+
+  /* ---------- Parâmetros gerais ---------- */
+  const PARAMS = {
+    cbsRef: 0.0870,
+    ibsRef: 0.1770,
+    adicionalIRPJ: 0.10,
+    limiteAdicionalAnual: 240000,
+    irpj: 0.15,
+    csll: 0.09,
+    pisCofinsCumulativo: 0.0365,
+    pisCofinsNaoCumulativo: 0.0925,
+    cpp: 0.278,          // 20% INSS patronal + 2% RAT + 5,8% terceiros
+    limiteSimples: 4800000,
+    sublimiteIcmsIss: 3600000,
+    fatorRLimite: 0.28
+  };
+
+  const REDUCOES = [
+    { valor: 0.00, label: 'Alíquota cheia', desc: 'Regra geral do IVA dual' },
+    { valor: 0.30, label: 'Redução de 30%', desc: 'Profissões intelectuais regulamentadas' },
+    { valor: 0.60, label: 'Redução de 60%', desc: 'Saúde, educação, transporte, cultura' },
+    { valor: 1.00, label: 'Alíquota zero', desc: 'Cesta básica nacional' }
+  ];
+
+  return { ANEXOS, SETORES, UFS, CRONOGRAMA, ANOS, PARAMS, REDUCOES };
+})();
+</script>
+<script>/* =========================================================================
+   SimulaTrib — Motor de cálculo
+   Puro: recebe um objeto de entrada, devolve um objeto de saída. Sem DOM.
+   ========================================================================= */
+
+const Engine = (() => {
+  'use strict';
+
+  const P = DATA.PARAMS;
+
+  /* ------------------------------ utilidades ------------------------------ */
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const num = (v, d = 0) => (Number.isFinite(+v) ? +v : d);
+
+  function faixaDe(anexoKey, rbt12) {
+    const faixas = DATA.ANEXOS[anexoKey].faixas;
+    for (let i = 0; i < faixas.length; i++) {
+      if (rbt12 <= faixas[i][0]) return { indice: i, ...{ limite: faixas[i][0], nominal: faixas[i][1], pd: faixas[i][2] } };
+    }
+    const last = faixas[faixas.length - 1];
+    return { indice: faixas.length - 1, limite: last[0], nominal: last[1], pd: last[2] };
+  }
+
+  function reparticaoNormalizada(anexoKey, indice) {
+    const raw = DATA.ANEXOS[anexoKey].reparticao[indice] || {};
+    const total = Object.values(raw).reduce((a, b) => a + b, 0) || 1;
+    const out = {};
+    for (const k in raw) out[k] = raw[k] / total;
+    return out;
+  }
+
+  function resolveAnexo(setorKey, fatorR) {
+    const s = DATA.SETORES[setorKey];
+    if (s.anexo === 'III' && s.fatorR) return fatorR >= P.fatorRLimite ? 'III' : 'V';
+    if (s.anexo === 'V') return fatorR >= P.fatorRLimite ? 'III' : 'V';
+    return s.anexo;
+  }
+
+  function irpjSobre(base) {
+    if (base <= 0) return { normal: 0, adicional: 0, total: 0 };
+    const normal = base * P.irpj;
+    const adicional = Math.max(0, base - P.limiteAdicionalAnual) * P.adicionalIRPJ;
+    return { normal, adicional, total: normal + adicional };
+  }
+
+  /* ------------------------------ Simples ------------------------------ */
+  function calcularSimples(inp) {
+    const s = DATA.SETORES[inp.setor];
+    const r12 = inp.faturamento * 12;
+    const folha12 = r12 * inp.folhaPct;
+    const fatorR = r12 > 0 ? folha12 / r12 : 0;
+    const anexoKey = resolveAnexo(inp.setor, fatorR);
+    const faixa = faixaDe(anexoKey, r12);
+    const elegivel = r12 <= P.limiteSimples;
+
+    // alíquota efetiva = (RBT12 × nominal − PD) / RBT12
+    const efetiva = r12 > 0 ? Math.max(0.004, (r12 * faixa.nominal - faixa.pd) / r12) : 0;
+    const dasAnual = r12 * efetiva;
+    const reparticao = reparticaoNormalizada(anexoKey, faixa.indice);
+
+    // Anexo IV não inclui a CPP no DAS
+    const cppFora = anexoKey === 'IV' ? folha12 * P.cpp : 0;
+
+    const tributos = {};
+    for (const k in reparticao) tributos[k] = dasAnual * reparticao[k];
+
+    return {
+      regime: 'simples',
+      nome: 'Simples Nacional',
+      elegivel,
+      anexoKey,
+      anexoNome: DATA.ANEXOS[anexoKey].nome,
+      anexoDesc: DATA.ANEXOS[anexoKey].descricao,
+      faixaIndice: faixa.indice,
+      faixaNominal: faixa.nominal,
+      parcelaDeduzir: faixa.pd,
+      efetiva,
+      dasAnual,
+      dasMensal: dasAnual / 12,
+      cppFora,
+      total: dasAnual + cppFora,
+      efetivaTotal: r12 > 0 ? (dasAnual + cppFora) / r12 : 0,
+      fatorR,
+      folha12,
+      reparticao,
+      tributos,
+      detalhe: {
+        rbt12: r12,
+        baseCalculo: r12 * faixa.nominal,
+        menosPD: faixa.pd
+      }
+    };
+  }
+
+  /* ------------------------------ Presumido ------------------------------ */
+  function calcularPresumido(inp) {
+    const s = DATA.SETORES[inp.setor];
+    const r12 = inp.faturamento * 12;
+    const compras12 = r12 * inp.comprasPct;
+    const folha12 = r12 * inp.folhaPct;
+
+    const baseIRPJ = r12 * s.presuncaoIRPJ;
+    const baseCSLL = r12 * s.presuncaoCSLL;
+    const irpj = irpjSobre(baseIRPJ);
+    const csll = baseCSLL * P.csll;
+    const pisCofins = r12 * P.pisCofinsCumulativo;
+
+    const icmsDebito = s.icms ? r12 * inp.icms : 0;
+    const icmsCredito = s.icms ? compras12 * inp.icms : 0;
+    const icms = Math.max(0, icmsDebito - icmsCredito);
+    const iss = s.iss ? r12 * inp.iss : 0;
+    const cpp = folha12 * P.cpp;
+
+    const total = irpj.total + csll + pisCofins + icms + iss + cpp;
+
+    return {
+      regime: 'presumido',
+      nome: 'Lucro Presumido',
+      elegivel: r12 <= 78000000,
+      baseIRPJ, baseCSLL,
+      presuncaoIRPJ: s.presuncaoIRPJ,
+      presuncaoCSLL: s.presuncaoCSLL,
+      irpj, csll, pisCofins, icms, icmsDebito, icmsCredito, iss, cpp,
+      total,
+      efetiva: r12 > 0 ? total / r12 : 0,
+      mensal: total / 12,
+      compras12, folha12
+    };
+  }
+
+  /* ------------------------------ Lucro Real ------------------------------ */
+  function calcularReal(inp) {
+    const s = DATA.SETORES[inp.setor];
+    const r12 = inp.faturamento * 12;
+    const compras12 = r12 * inp.comprasPct;
+    const folha12 = r12 * inp.folhaPct;
+    const cpp = folha12 * P.cpp;
+
+    // custos e despesas dedutíveis (a CPP também é despesa dedutível)
+    const margemBruta = 1 - inp.comprasPct - inp.folhaPct - inp.despesasPct;
+    const lucro = r12 * margemBruta - cpp;
+
+    const irpj = irpjSobre(lucro);
+    const csll = Math.max(0, lucro) * P.csll;
+
+    // PIS/COFINS não cumulativo com crédito sobre insumos
+    const pisCofinsDebito = r12 * P.pisCofinsNaoCumulativo;
+    const pisCofinsCredito = compras12 * P.pisCofinsNaoCumulativo;
+    const pisCofins = Math.max(0, pisCofinsDebito - pisCofinsCredito);
+
+    const icmsDebito = s.icms ? r12 * inp.icms : 0;
+    const icmsCredito = s.icms ? compras12 * inp.icms : 0;
+    const icms = Math.max(0, icmsDebito - icmsCredito);
+    const iss = s.iss ? r12 * inp.iss : 0;
+
+    const total = irpj.total + csll + pisCofins + icms + iss + cpp;
+
+    return {
+      regime: 'real',
+      nome: 'Lucro Real',
+      elegivel: true,
+      lucro,
+      margemLiquida: r12 > 0 ? lucro / r12 : 0,
+      irpj, csll, pisCofins, icms, icmsDebito, icmsCredito, iss, cpp,
+      pisCofinsDebito, pisCofinsCredito,
+      total,
+      efetiva: r12 > 0 ? total / r12 : 0,
+      mensal: total / 12,
+      compras12, folha12,
+      prejuizo: lucro < 0
+    };
+  }
+
+  /* --------------------- Reforma — parâmetros do ano --------------------- */
+  function paramsAno(inp, ano) {
+    const cr = DATA.CRONOGRAMA[ano] || DATA.CRONOGRAMA[2033];
+    const cbs = ano === 2026 ? cr.cbs : inp.cbs;
+    const ibs = inp.ibs * cr.ibsShare;
+    return {
+      ...cr,
+      cbs,
+      ibs,
+      iva: cbs + ibs,
+      reducao: inp.reducao,
+      fatorReducao: 1 - inp.reducao
+    };
+  }
+
+  /* --------------------- Reforma — carga por regime --------------------- */
+  function calcularReforma(inp, ano, base) {
+    const pa = paramsAno(inp, ano);
+    const r12 = inp.faturamento * 12;
+    const compras12 = r12 * inp.comprasPct;
+    const s = DATA.SETORES[inp.setor];
+
+    const seletivo = pa.seletivo ? r12 * inp.seletivo : 0;
+
+    // ---------- Simples ----------
+    const sp = base.simples;
+    let dasReforma = sp.dasAnual;
+    let creditoSimples = 0;
+
+    if (inp.simplesModo === 'credito') {
+      // DAS perde a parcela de PIS/COFINS e de ICMS/ISS conforme a transição
+      const sharePisCofins = (sp.reparticao.pis || 0) + (sp.reparticao.cofins || 0);
+      const shareIcmsIss = (sp.reparticao.icms || 0) + (sp.reparticao.iss || 0);
+      dasReforma = sp.dasAnual * (1 - sharePisCofins * (1 - pa.pisCofins) - shareIcmsIss * (1 - pa.icmsIss));
+      creditoSimples = compras12 * pa.iva * pa.fatorReducao;
+    }
+
+    const debitoSimples = r12 * pa.iva * pa.fatorReducao;
+    const ivaSimples = Math.max(0, debitoSimples - creditoSimples);
+    const simplesReforma = {
+      regime: 'simples',
+      elegivel: sp.elegivel,
+      nome: 'Simples Nacional',
+      modelo: inp.simplesModo === 'credito' ? 'DAS reduzido' : 'DAS integral',
+      das: dasReforma,
+      cppFora: sp.cppFora,
+      iva: ivaSimples,
+      debitoIva: debitoSimples,
+      creditoIva: creditoSimples,
+      seletivo,
+      total: dasReforma + sp.cppFora + ivaSimples + seletivo,
+      efetiva: r12 > 0 ? (dasReforma + sp.cppFora + ivaSimples + seletivo) / r12 : 0
+    };
+
+    // ---------- Presumido e Real ----------
+    function regular(reg) {
+      const pisCofins = reg.pisCofins * pa.pisCofins;
+      const icms = reg.icms * pa.icmsIss;
+      const iss = reg.iss * pa.icmsIss;
+      const debito = r12 * pa.iva * pa.fatorReducao;
+      const credito = compras12 * pa.iva * pa.fatorReducao;
+      const iva = Math.max(0, debito - credito);
+      const total = reg.irpj.total + reg.csll + pisCofins + icms + iss + reg.cpp + iva + seletivo;
+      return {
+        regime: reg.regime,
+        nome: reg.nome,
+        irpj: reg.irpj,
+        csll: reg.csll,
+        pisCofins, icms, iss,
+        cpp: reg.cpp,
+        iva, debitoIva: debito, creditoIva: credito,
+        seletivo,
+        total,
+        efetiva: r12 > 0 ? total / r12 : 0
+      };
+    }
+
+    const presumidoReforma = regular(base.presumido);
+    const realReforma = regular(base.real);
+
+    const lista = [simplesReforma, presumidoReforma, realReforma];
+    const elegiveis = lista.filter((r) => r.elegivel !== false);
+    const ordenada = [...elegiveis].sort((a, b) => a.total - b.total);
+
+    return {
+      ano, params: pa, lista, elegiveis,
+      melhor: ordenada[0], segundo: ordenada[1] || ordenada[0],
+      economia: (ordenada[1] ? ordenada[1].total : ordenada[0].total) - ordenada[0].total,
+      seletivo
+    };
+  }
+
+  /* --------------------- Regime regular (migração) --------------------- */
+  function simplesComoRegular(inp, base) {
+    // Simples que migra para o regime regular: usa o cálculo do Presumido
+    return { ...base.presumido, nome: 'Regime regular' };
+  }
+
+  /* ------------------------------ Simulação ------------------------------ */
+  function simular(inpRaw) {
+    const inp = normalizar(inpRaw);
+    const r12 = inp.faturamento * 12;
+
+    const simples = calcularSimples(inp);
+    const presumido = calcularPresumido(inp);
+    const real = calcularReal(inp);
+
+    const base = { simples, presumido, real };
+
+    // Comparativo do ano escolhido (já com a reforma aplicada)
+    const reforma = calcularReforma(inp, inp.ano, base);
+
+    // Ranking do ano escolhido
+    const ranking = [...reforma.elegiveis].sort((a, b) => a.total - b.total);
+    ranking.forEach((r, i) => { r.posicao = i + 1; });
+
+    // Série histórica 2026 → 2033
+    const projecao = DATA.ANOS.map(ano => {
+      const rr = calcularReforma(inp, ano, base);
+      return {
+        ano,
+        simples: rr.lista[0].total,
+        presumido: rr.lista[1].total,
+        real: rr.lista[2].total,
+        melhor: rr.melhor.regime,
+        efetivaMelhor: rr.melhor.efetiva
+      };
+    });
+
+    // Cenário sem reforma (regras de hoje, para referência)
+    const hoje = {
+      simples: simples.total,
+      presumido: presumido.total,
+      real: real.total
+    };
+
+    // Ponto de virada: em que faturamento o 2º colocado assume
+    const pontoVirada = acharPontoVirada(inp, ranking[0].regime, ranking[1].regime);
+
+    // Matriz de sensibilidade
+    const matriz = montarMatriz(inp);
+
+    // Alertas
+    const alertas = montarAlertas(inp, { simples, presumido, real, reforma, r12 });
+
+    return {
+      input: inp,
+      r12,
+      margemBruta: 1 - inp.comprasPct - inp.folhaPct - inp.despesasPct,
+      simples, presumido, real, base,
+      reforma, ranking,
+      projecao, hoje,
+      pontoVirada,
+      matriz,
+      alertas,
+      economiaAnual: ranking[1].total - ranking[0].total,
+      economiaMensal: (ranking[1].total - ranking[0].total) / 12,
+      economiaCincoAnos: somarEconomiaCincoAnos(inp, base)
+    };
+  }
+
+  function somarEconomiaCincoAnos(inp, base) {
+    let total = 0;
+    for (const ano of DATA.ANOS) {
+      const rr = calcularReforma(inp, ano, base);
+      const ord = [...rr.lista].sort((a, b) => a.total - b.total);
+      total += ord[1].total - ord[0].total;
+    }
+    return total;
+  }
+
+  function acharPontoVirada(inp, melhorRegime, segundoRegime) {
+    if (melhorRegime === segundoRegime) return null;
+    const chave = { simples: 0, presumido: 1, real: 2 };
+
+    function totalEm(fat) {
+      const teste = normalizar({ ...inp, faturamento: fat });
+      const b = {
+        simples: calcularSimples(teste),
+        presumido: calcularPresumido(teste),
+        real: calcularReal(teste)
+      };
+      const rr = calcularReforma(teste, inp.ano, b);
+      return {
+        a: rr.lista[chave[melhorRegime]].total,
+        b: rr.lista[chave[segundoRegime]].total
+      };
+    }
+
+    const atual = totalEm(inp.faturamento);
+    const vencedorAtual = atual.a <= atual.b ? melhorRegime : segundoRegime;
+    const desafiante = vencedorAtual === melhorRegime ? segundoRegime : melhorRegime;
+
+    let lo = 10000, hi = 8000000;
+    let achou = null;
+    let prev = null;
+
+    for (let i = 0; i <= 60; i++) {
+      const mid = (lo + hi) / 2;
+      const t = totalEm(mid);
+      const vence = (vencedorAtual === melhorRegime ? t.a <= t.b : t.b <= t.a);
+      if (vence) lo = mid; else { hi = mid; achou = mid; }
+      prev = mid;
+    }
+
+    if (!achou || achou < 15000 || achou > 7900000) return null;
+    return { faturamento: achou, de: vencedorAtual, para: desafiante };
+  }
+
+  function montarMatriz(inp) {
+    const fatoes = [0.25, 0.5, 1, 2, 4];
+    const margens = [0.10, 0.20, 0.30, 0.40, 0.50];
+    const linhas = [];
+
+    for (const f of fatoes) {
+      const fat = inp.faturamento * f;
+      const celulas = [];
+      for (const m of margens) {
+        const despesas = clamp(1 - inp.comprasPct - inp.folhaPct - m, 0, 0.95);
+        const teste = normalizar({ ...inp, faturamento: fat, despesasPct: despesas });
+        const b = {
+          simples: calcularSimples(teste),
+          presumido: calcularPresumido(teste),
+          real: calcularReal(teste)
+        };
+        const rr = calcularReforma(teste, inp.ano, b);
+        const ord = [...rr.elegiveis].sort((a, b2) => a.total - b2.total);
+        celulas.push({
+          margem: m,
+          regime: ord[0].regime,
+          efetiva: ord[0].efetiva,
+          total: ord[0].total
+        });
+      }
+      linhas.push({ faturamento: fat, celulas });
+    }
+    return { margens, linhas };
+  }
+
+  function montarAlertas(inp, c) {
+    const out = [];
+    const { simples, real, reforma, r12 } = c;
+
+    if (!simples.elegivel) {
+      out.push({
+        nivel: 'critico', icone: '🚫', titulo: 'Fora do Simples Nacional',
+        texto: `A receita dos últimos 12 meses (${brl(r12)}) ultrapassa o limite de ${brl(P.limiteSimples)}. O Simples não é uma opção neste cenário.`
+      });
+    } else if (r12 > P.sublimiteIcmsIss) {
+      out.push({
+        nivel: 'atencao', icone: '⚠️', titulo: 'Acima do sublimite de ICMS/ISS',
+        texto: `Acima de ${brl(P.sublimiteIcmsIss)} o ICMS e o ISS passam a ser apurados fora do DAS. O comparativo considera o DAS cheio — a carga real tende a ser maior.`
+      });
+    }
+
+    const pertoFatorR = Math.abs(simples.fatorR - P.fatorRLimite) < 0.04;
+    if (pertoFatorR && (DATA.SETORES[inp.setor].fatorR)) {
+      out.push({
+        nivel: 'atencao', icone: '🎯', titulo: 'Fator R na zona de risco',
+        texto: `Seu Fator R está em ${pct(simples.fatorR)} — a linha de corte é 28%. Uma variação pequena na folha troca o Anexo III pelo V e muda tudo.`
+      });
+    }
+
+    if (real.prejuizo) {
+      out.push({
+        nivel: 'atencao', icone: '📉', titulo: 'Prejuízo no Lucro Real',
+        texto: 'Com a estrutura de custos informada, o Lucro Real fecha no vermelho. IRPJ e CSLL ficam zerados, mas a empresa ainda paga tributos sobre a receita.'
+      });
+    }
+
+    if (inp.ano === 2026) {
+      out.push({
+        nivel: 'info', icone: '🧪', titulo: '2026 é ano de teste',
+        texto: 'A CBS de 0,9% e o IBS de 0,1% já são cobrados, mas PIS/COFINS/ICMS/ISS continuam integrais. Na prática, 2026 é o ano de maior carga da década.'
+      });
+    }
+
+    if (inp.simplesModo === 'fora' && inp.ano >= 2027 && simples.elegivel) {
+      out.push({
+        nivel: 'atencao', icone: '🔗', titulo: 'Simples e o crédito do cliente',
+        texto: 'No modelo "Simples puro", o IBS/CBS é cobrado por fora e o seu cliente B2B aproveita crédito limitado. Se ele for grande, pode preferir comprar de um fornecedor do regime regular.'
+      });
+    }
+
+    if (inp.setor === 'saude' || inp.setor === 'construcao') {
+      out.push({
+        nivel: 'info', icone: '🌿', titulo: 'Redução setorial aplicada',
+        texto: `O setor de ${DATA.SETORES[inp.setor].label.toLowerCase()} tem redução de 60% na alíquota do IBS/CBS. Isso muda o jogo na comparação pós-2027.`
+      });
+    }
+
+    if (inp.folhaPct + inp.comprasPct + inp.despesasPct > 0.98) {
+      out.push({
+        nivel: 'critico', icone: '🧩', titulo: 'Custos somam quase toda a receita',
+        texto: 'Folha + insumos + despesas consomem praticamente 100% do faturamento. Reveja os percentuais — a margem está irreal.'
+      });
+    }
+
+    if (inp.iss < 0.02 || inp.iss > 0.05) {
+      out.push({
+        nivel: 'atencao', icone: '🏛️', titulo: 'ISS fora da faixa legal',
+        texto: 'O ISS varia de 2% a 5%, conforme o município. O valor informado está fora desse intervalo.'
+      });
+    }
+
+    if (!out.length) {
+      out.push({
+        nivel: 'ok', icone: '✅', titulo: 'Nenhum alerta crítico',
+        texto: 'Os parâmetros informados estão dentro das faixas esperadas. Confira a memória de cálculo antes de decidir.'
+      });
+    }
+
+    return out;
+  }
+
+  /* ------------------------------ normalizar ------------------------------ */
+  function normalizar(i = {}) {
+    const setor = DATA.SETORES[i.setor] ? i.setor : 'comercio';
+    const s = DATA.SETORES[setor];
+    const uf = DATA.UFS[i.uf] ? i.uf : 'SP';
+    const ano = DATA.CRONOGRAMA[i.ano] ? +i.ano : 2026;
+    const reducaoAuto = s.reducaoReforma;
+
+    return {
+      tipo: i.tipo === 'multiplos' ? 'multiplos' : 'unica',
+      nome: (i.nome || '').toString().slice(0, 80),
+      setor,
+      uf,
+      iss: clamp(num(i.iss, 0.04), 0, 0.05),
+      faturamento: clamp(num(i.faturamento, 350000), 1000, 8000000),
+      folhaPct: clamp(num(i.folhaPct, 0.20), 0, 0.95),
+      comprasPct: clamp(num(i.comprasPct, 0.35), 0, 0.95),
+      despesasPct: clamp(num(i.despesasPct, 0.15), 0, 0.95),
+      icms: clamp(num(i.icms, DATA.UFS[uf].icms), 0, 0.35),
+      ano,
+      cbs: clamp(num(i.cbs, P.cbsRef), 0, 0.30),
+      ibs: clamp(num(i.ibs, P.ibsRef), 0, 0.40),
+      reducao: i.reducao === undefined || i.reducao === null ? reducaoAuto : clamp(num(i.reducao, reducaoAuto), 0, 1),
+      seletivo: clamp(num(i.seletivo, 0), 0, 0.30),
+      simplesModo: i.simplesModo === 'fora' ? 'fora' : 'credito'
+    };
+  }
+
+  /* ------------------------------ formatação ------------------------------ */
+  const brlFmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 0, maximumFractionDigits: 0 });
+  const brlFmt2 = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const brl = v => brlFmt.format(Number.isFinite(v) ? v : 0);
+  const brl2 = v => brlFmt2.format(Number.isFinite(v) ? v : 0);
+  const pct = (v, d = 1) => (Number.isFinite(v) ? (v * 100).toFixed(d).replace('.', ',') + '%' : '—');
+  const pct2 = (v) => (Number.isFinite(v) ? (v * 100).toFixed(2).replace('.', ',') + '%' : '—');
+
+  return { simular, normalizar, paramsAno, brl, brl2, pct, pct2, calcularSimples, calcularPresumido, calcularReal, calcularReforma, resolveAnexo, faixaDe };
+})();
+
+if (typeof module !== 'undefined' && module.exports) module.exports = Engine;
+</script>
+<script>/* =========================================================================
+   SimulaTrib — Interface
+   ========================================================================= */
+
+(function () {
+  'use strict';
+
+  const { brl, brl2, pct, pct2 } = Engine;
+
+  /* ------------------------------- estado ------------------------------- */
+  const PADRAO = {
+    tipo: 'unica', nome: '', setor: 'comercio', uf: 'SP', iss: 0.04,
+    faturamento: 350000, folhaPct: 0.20, comprasPct: 0.35, despesasPct: 0.15,
+    ano: 2026, cbs: 0.087, ibs: 0.177, reducao: null, seletivo: 0,
+    simplesModo: 'credito', escalaMax: 4000000
+  };
+
+  let state = { ...PADRAO };
+  let sim = null;
+  let tabAtiva = 'panorama';
+  let memoriaRegime = 'simples';
+  const sujo = { panorama: true, comparativo: true, reforma: true, memoria: true, plano: true };
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const CORES = {
+    irpj: '#0B5D45', csll: '#1F7A8C', cofins: '#2C5C86', pis: '#6C9BC4',
+    cpp: '#D9A02B', icms: '#8A6FB0', iss: '#B0577A', ipi: '#9AA39D'
+  };
+  const COR_IVA = '#C4573F';
+  const NOMES = {
+    irpj: 'IRPJ', csll: 'CSLL', cofins: 'COFINS', pis: 'PIS',
+    cpp: 'CPP / INSS', icms: 'ICMS', iss: 'ISS', ipi: 'IPI'
+  };
+  const REGIME_COR = { simples: 'var(--brand)', presumido: 'var(--info)', real: 'var(--accent)' };
+  const REGIME_COR_HEX = { simples: '#0B5D45', presumido: '#2C5C86', real: '#E0A82E' };
+
+  const compact = (v) => {
+    const a = Math.abs(v);
+    if (a >= 1e6) return 'R$ ' + (v / 1e6).toFixed(1).replace('.', ',') + ' mi';
+    if (a >= 1e3) return 'R$ ' + Math.round(v / 1e3) + ' mil';
+    return 'R$ ' + Math.round(v);
+  };
+
+  /* ------------------------------- cálculo ------------------------------- */
+  function recalcular() {
+    sim = Engine.simular(state);
+    for (const k in sujo) sujo[k] = true;
+    render();
+  }
+
+  function render() {
+    renderHero();
+    renderAtiva();
+    renderMbar();
+  }
+
+  function renderAtiva() {
+    if (!sujo[tabAtiva]) return;
+    const map = {
+      panorama: renderPanorama, comparativo: renderComparativo,
+      reforma: renderReforma, memoria: renderMemoria, plano: renderPlano
+    };
+    map[tabAtiva]();
+    sujo[tabAtiva] = false;
+  }
+
+  /* -------------------------------- hero -------------------------------- */
+  function renderHero() {
+    const m = sim.reforma.melhor;
+    const s2 = sim.reforma.segundo;
+    const pior = [...sim.reforma.lista].sort((a, b) => b.total - a.total)[0];
+    const delta = s2.total - m.total;
+    const deltaPct = pior.total > 0 ? (pior.total - m.total) / pior.total : 0;
+
+    let sub;
+    if (m.regime === 'simples') {
+      const s = sim.base.simples;
+      sub = `${s.anexoNome} · ${s.anexoDesc} · ${s.faixaIndice + 1}ª faixa de receita`;
+    } else if (m.regime === 'presumido') {
+      sub = `Presunção de ${pct(sim.base.presumido.presuncaoIRPJ, 0)} sobre a receita · apuração trimestral`;
+    } else {
+      sub = `Tributação sobre o lucro real de ${brl(Math.max(0, sim.base.real.lucro))} por ano`;
+    }
+
+    const anoInfo = DATA.CRONOGRAMA[sim.input.ano];
+
+    $('hero').innerHTML = `
+      <div class="hero-top">
+        <span class="eyebrow">${sim.input.nome ? esc(sim.input.nome) + ' · ' : ''}Regime mais econômico</span>
+        <span class="hero-year">◷ ${sim.input.ano} · ${anoInfo.rotulo}</span>
+      </div>
+      <div class="hero-grid">
+        <div>
+          <h1>${esc(m.nome)}<span class="win">.</span></h1>
+          <p class="hero-sub">${sub}</p>
+        </div>
+        <div class="hero-figure">
+          <div class="label">Carga tributária anual</div>
+          <div class="big">${brl(m.total)}</div>
+          ${delta > 1
+            ? `<span class="delta">↓ ${brl(delta)} vs ${esc(s2.nome)}</span>`
+            : `<span class="delta">Empate técnico com ${esc(s2.nome)}</span>`}
+        </div>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <div class="k">ALÍQUOTA EFETIVA</div>
+          <div class="v">${pct(m.efetiva)}</div>
+        </div>
+        <div class="hero-stat">
+          <div class="k">ECONOMIA 2026–2033</div>
+          <div class="v">${brl(sim.economiaCincoAnos)}</div>
+        </div>
+        <div class="hero-stat">
+          <div class="k">RECEITA ANUAL</div>
+          <div class="v">${compact(sim.r12)}</div>
+        </div>
+        <div class="hero-stat">
+          <div class="k">MARGEM OPERACIONAL</div>
+          <div class="v">${pct(sim.margemBruta)}</div>
+        </div>
+      </div>
+      <div class="hero-note">
+        <div class="k">O QUE ISSO SIGNIFICA</div>
+        <p>Neste cenário o ${esc(m.nome)} paga <b>${pct(deltaPct)} menos</b> que o regime mais caro
+        (${esc(pior.nome)}, ${brl(pior.total)}/ano). São <b>${brl(delta / 12)}</b> de economia por mês.</p>
+      </div>`;
+  }
+
+  /* ------------------------------ panorama ------------------------------ */
+  function componentes(r) {
+    if (r.regime === 'simples') {
+      return [
+        { k: 'DAS unificado', v: r.das },
+        r.cppFora ? { k: 'CPP fora do DAS', v: r.cppFora } : null,
+        { k: 'IBS + CBS por fora', v: r.iva },
+        r.seletivo ? { k: 'Imposto Seletivo', v: r.seletivo } : null
+      ].filter(Boolean);
+    }
+    return [
+      { k: 'IRPJ', v: r.irpj.total },
+      { k: 'CSLL', v: r.csll },
+      { k: 'PIS / COFINS', v: r.pisCofins },
+      { k: 'ICMS / ISS', v: r.icms + r.iss },
+      { k: 'CPP / INSS', v: r.cpp },
+      { k: 'IBS + CBS', v: r.iva },
+      r.seletivo ? { k: 'Imposto Seletivo', v: r.seletivo } : null
+    ].filter((x) => x && x.v > 1);
+  }
+
+  function renderPanorama() {
+    const lista = sim.reforma.lista;
+    const max = Math.max(...lista.map((r) => r.total), 1);
+    const melhor = sim.reforma.melhor;
+
+    const cards = lista.map((r) => {
+      const best = r === melhor;
+      const comp = componentes(r).sort((a, b) => b.v - a.v).slice(0, 3);
+      const off = r.regime === 'simples' && !sim.base.simples.elegivel;
+      return `
+      <article class="regime ${best ? 'best' : ''} ${off ? 'off' : ''}">
+        <div class="regime-top">
+          <span class="regime-name">${esc(r.nome)}</span>
+          ${off
+            ? '<span class="regime-tag neutral">fora do limite</span>'
+            : best
+              ? '<span class="regime-tag">melhor opção</span>'
+              : `<span class="regime-tag neutral">+${brl(r.total - melhor.total)}</span>`}
+        </div>
+        <div class="regime-value">${brl(r.total)}</div>
+        <div class="regime-cap">por ano · ${pct(r.efetiva)} de alíquota efetiva</div>
+        <div class="regime-bar"><i class="${best ? '' : 'alt'}" style="width:${Math.max(4, (r.total / max) * 100).toFixed(1)}%"></i></div>
+        <div class="regime-meta">
+          <span>por mês</span>
+          <b>${brl(r.total / 12)}</b>
+        </div>
+        <div class="regime-break">
+          ${comp.map((c) => `<div><span>${c.k}</span><b>${brl(c.v)}</b></div>`).join('')}
+        </div>
+      </article>`;
+    }).join('');
+
+    $('view-panorama').innerHTML = `
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3>Comparativo por regime</h3>
+            <p>Carga total do exercício ${sim.input.ano}, com a transição da reforma aplicada${sim.input.simplesModo === 'credito' ? ' · Simples modelado com DAS reduzido' : ' · Simples modelado com DAS integral'}.</p>
+          </div>
+        </div>
+        <div class="regimes">${cards}</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3>Alertas do cenário</h3>
+            <p>Pontos que mudam a decisão antes de qualquer número.</p>
+          </div>
+        </div>
+        <div class="alerts">
+          ${sim.alertas.map((a) => `
+            <div class="alert ${a.nivel}">
+              <span class="ic">${a.icone}</span>
+              <div><b>${esc(a.titulo)}</b><p>${esc(a.texto)}</p></div>
+            </div>`).join('')}
+        </div>
+      </div>
+
+      ${blocoComposicao()}
+      ${blocoLeitura()}`;
+  }
+
+  function blocoComposicao() {
+    const r = sim.reforma.melhor;
+    let itens;
+
+    if (r.regime === 'simples') {
+      const s = sim.base.simples;
+      itens = Object.keys(s.reparticao).map((k) => ({
+        k, nome: NOMES[k] || k, v: s.dasAnual * s.reparticao[k], cor: CORES[k] || '#999'
+      }));
+      if (r.iva > 0) itens.push({ k: 'iva', nome: 'IBS + CBS fora', v: r.iva, cor: COR_IVA });
+      if (r.cppFora > 0) itens.push({ k: 'cppf', nome: 'CPP fora do DAS', v: r.cppFora, cor: CORES.cpp });
+    } else {
+      itens = [
+        { k: 'irpj', nome: 'IRPJ', v: r.irpj.total, cor: CORES.irpj },
+        { k: 'csll', nome: 'CSLL', v: r.csll, cor: CORES.csll },
+        { k: 'pc', nome: 'PIS / COFINS', v: r.pisCofins, cor: CORES.cofins },
+        { k: 'icms', nome: 'ICMS / ISS', v: r.icms + r.iss, cor: CORES.icms },
+        { k: 'cpp', nome: 'CPP / INSS', v: r.cpp, cor: CORES.cpp },
+        { k: 'iva', nome: 'IBS + CBS', v: r.iva, cor: COR_IVA }
+      ];
+    }
+    itens = itens.filter((i) => i.v > 1);
+    const total = itens.reduce((a, b) => a + b.v, 0) || 1;
+
+    return `
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3>Para onde vai o dinheiro</h3>
+            <p>Composição da carga de ${esc(r.nome)} em ${sim.input.ano} — ${brl(total)} no ano.</p>
+          </div>
+        </div>
+        <div class="comp-bar">
+          ${itens.map((i) => {
+            const w = (i.v / total) * 100;
+            return `<span style="width:${w.toFixed(2)}%;background:${i.cor}" title="${i.nome}: ${brl(i.v)}">${w > 9 ? pct(i.v / total, 0) : ''}</span>`;
+          }).join('')}
+        </div>
+        <div class="comp-legend">
+          ${itens.map((i) => `
+            <div><span class="dot" style="background:${i.cor}"></span>${i.nome}<b>${brl(i.v)}</b></div>`).join('')}
+        </div>
+      </div>`;
+  }
+
+  function blocoLeitura() {
+    const m = sim.reforma.melhor;
+    const itens = [
+      ['A alíquota efetiva é o número que importa', 'Ela é a carga total dividida pela receita. É diferente da alíquota nominal da tabela — no Simples, a nominal só serve para chegar na efetiva.'],
+      ['Compare carga, não "imposto"', 'O Simples parece caro porque o DAS já embute INSS patronal. Nos outros regimes a CPP é paga à parte. Aqui tudo está somado, para a comparação ser justa.'],
+      ['A reforma muda o vencedor', 'Com crédito amplo de IBS/CBS, empresas de margem alta e muito insumo tendem a migrar para o regime regular. Veja a aba Reforma.']
+    ];
+    return `
+      <div class="card">
+        <div class="card-head">
+          <div><h3>Como ler este resultado</h3><p>Três coisas que costumam ser mal interpretadas.</p></div>
+        </div>
+        <div class="plan">
+          ${itens.map(([t, d], i) => `
+            <div class="plan-item">
+              <span class="num">${i + 1}</span>
+              <div><b>${t}</b><p>${d}</p></div>
+            </div>`).join('')}
+        </div>
+      </div>`;
+  }
+
+  /* ----------------------------- comparativo ----------------------------- */
+  function renderComparativo() {
+    const L = sim.reforma.lista;
+    const iBest = L.indexOf(sim.reforma.melhor);
+    const linha = (rot, fn, destaque = false) => `
+      <tr>
+        <td>${rot}</td>
+        ${L.map((r, i) => `<td class="${destaque && i === iBest ? 'colbest' : ''}">${fn(r)}</td>`).join('')}
+      </tr>`;
+
+    const max = Math.max(...L.map((r) => r.total), 1);
+
+    const ponto = sim.pontoVirada;
+
+    const matrizHTML = `
+      <div class="matrix">
+        <div></div>
+        ${sim.matriz.margens.map((m) => `<div class="mh">${pct(m, 0)}</div>`).join('')}
+        ${sim.matriz.linhas.map((l) => `
+          <div class="ml">${l.faturamento >= 1e6 ? (l.faturamento / 1e6).toFixed(1).replace('.', ',') + ' mi' : Math.round(l.faturamento / 1000) + ' mil'}</div>
+          ${l.celulas.map((c) => `
+            <div class="mcell ${c.regime}" title="${compact(l.faturamento)}/mês · margem ${pct(c.margem, 0)} · ${brl(c.total)}/ano">
+              ${c.regime === 'simples' ? 'Simples' : c.regime === 'presumido' ? 'Presum.' : 'Real'}
+              <span class="e">${pct(c.efetiva, 0)}</span>
+            </div>`).join('')}
+        `).join('')}
+      </div>`;
+
+    $('view-comparativo').innerHTML = `
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3>Abertura por tributo</h3>
+            <p>Cada coluna é um regime no exercício ${sim.input.ano}. Valores anuais.</p>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead><tr><th>Rubrica</th>${L.map((r) => `<th>${esc(r.nome)}</th>`).join('')}</tr></thead>
+            <tbody>
+              ${linha('Receita bruta', () => brl(sim.r12))}
+              ${linha('IRPJ', (r) => (r.regime === 'simples' ? '—' : brl(r.irpj.total)))}
+              ${linha('CSLL', (r) => (r.regime === 'simples' ? '—' : brl(r.csll)))}
+              ${linha('PIS / COFINS', (r) => (r.regime === 'simples' ? '—' : brl(r.pisCofins)))}
+              ${linha('ICMS / ISS', (r) => (r.regime === 'simples' ? 'no DAS' : brl(r.icms + r.iss)))}
+              ${linha('CPP / INSS', (r) => (r.regime === 'simples' ? (r.cppFora ? brl(r.cppFora) : 'no DAS') : brl(r.cpp)))}
+              ${linha('IBS + CBS', (r) => brl(r.iva))}
+              ${sim.reforma.seletivo > 0 ? linha('Imposto Seletivo', (r) => brl(r.seletivo)) : ''}
+              ${linha('DAS unificado', (r) => (r.regime === 'simples' ? brl(r.das) : '—'))}
+              ${linha('<b>Total</b>', (r) => `<b>${brl(r.total)}</b>`, true)}
+              ${linha('Alíquota efetiva', (r) => pct(r.efetiva))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div><h3>Carga anual lado a lado</h3><p>Quanto maior a barra, mais caro o regime.</p></div>
+        </div>
+        <div class="chart-bars">
+          ${L.map((r) => `
+            <div class="chart-row">
+              <span class="lbl"><span class="dot" style="background:${REGIME_COR[r.regime]}"></span>${esc(r.nome)}</span>
+              <div class="track"><div class="fill ${r === sim.reforma.melhor ? '' : 'alt'}" style="width:${Math.max(3, (r.total / max) * 100).toFixed(1)}%"></div></div>
+              <span class="num">${brl(r.total)}</span>
+            </div>`).join('')}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3>Ponto de virada</h3>
+            <p>Onde a decisão deixa de ser óbvia.</p>
+          </div>
+        </div>
+        ${ponto ? `
+          <p style="font-size:13.5px;line-height:1.6;color:var(--ink-2);margin-bottom:10px">
+            Com a estrutura de custos atual, a partir de
+            <b style="font-family:var(--mono);color:var(--ink);font-size:15px">${brl(ponto.faturamento)}/mês</b>
+            o <b>${esc(ponto.para === 'simples' ? 'Simples Nacional' : ponto.para === 'presumido' ? 'Lucro Presumido' : 'Lucro Real')}</b>
+            passa a ser mais barato que o
+            <b>${esc(ponto.de === 'simples' ? 'Simples Nacional' : ponto.de === 'presumido' ? 'Lucro Presumido' : 'Lucro Real')}</b>.
+          </p>
+          <div class="formula">Receita de equilíbrio ≈ ${brl(ponto.faturamento)} / mês &nbsp;·&nbsp; ${brl(ponto.faturamento * 12)} / ano</div>
+        ` : `
+          <p style="font-size:13.5px;line-height:1.6;color:var(--ink-2)">
+            Não existe cruzamento entre os dois melhores regimes na faixa de R$ 10 mil a R$ 8 milhões por mês.
+            Ou seja: a estrutura de custos é tão específica que a ordem não se inverte com o tamanho — só com a mudança de perfil.
+          </p>`}
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3>Mapa de decisão</h3>
+            <p>Regime vencedor para cada combinação de faturamento e margem. A célula mostra a alíquota efetiva.</p>
+          </div>
+        </div>
+        ${matrizHTML}
+        <div class="mlegend">
+          <span><span class="dot" style="background:#0B5D45"></span>Simples Nacional</span>
+          <span><span class="dot" style="background:#2C5C86"></span>Lucro Presumido</span>
+          <span><span class="dot" style="background:#E0A82E"></span>Lucro Real</span>
+        </div>
+        <p style="font-size:11px;color:var(--ink-3);margin-top:10px;line-height:1.45">
+          A coluna mostra a margem operacional e a linha, o faturamento mensal. O Simples sai do mapa acima de
+          R$ 400 mil por mês (limite de R$ 4,8 milhões por ano).
+        </p>
+      </div>`;
+  }
+
+  /* -------------------------------- reforma -------------------------------- */
+  function renderReforma() {
+    const ano = sim.input.ano;
+    const pa = sim.reforma.params;
+    const proj = sim.projecao;
+    const atual = proj.find((p) => p.ano === ano);
+    const final = proj[proj.length - 1];
+    const inicial = proj[0];
+
+    const linhas = proj.map((p) => {
+      const cr = DATA.CRONOGRAMA[p.ano];
+      return `
+        <tr class="${p.ano === ano ? 'year-active' : ''} ${p.melhor === 'simples' ? 'best' : ''}">
+          <td>${p.ano}</td>
+          <td>${pct(cr.cbs)}</td>
+          <td>${pct(cr.ibsShare * sim.input.ibs)}</td>
+          <td>${pct(cr.icmsIss, 0)}</td>
+          <td>${brl(p.simples)}</td>
+          <td>${brl(p.presumido)}</td>
+          <td>${brl(p.real)}</td>
+          <td>${p.melhor === 'simples' ? 'Simples' : p.melhor === 'presumido' ? 'Presumido' : 'Real'}</td>
+        </tr>`;
+    }).join('');
+
+    const varSimples = inicial.simples > 0 ? (final.simples - inicial.simples) / inicial.simples : 0;
+
+    $('view-reforma').innerHTML = `
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3>Linha do tempo da transição</h3>
+            <p>Oito anos para trocar cinco tributos por dois. Clique no seletor de exercício para simular outro ano.</p>
+          </div>
+        </div>
+        <div class="timeline">
+          ${DATA.ANOS.map((a) => {
+            const cr = DATA.CRONOGRAMA[a];
+            return `<div class="tl-item ${a === ano ? 'active' : ''}">
+              <span class="dotp"></span>
+              <div class="yr">${a}</div>
+              <div class="ds">${cr.fase}</div>
+            </div>`;
+          }).join('')}
+        </div>
+        <div class="formula" style="margin-top:14px;white-space:normal">
+          ${ano}: CBS ${pct(pa.cbs)} + IBS ${pct(pa.ibs)} = <b>${pct(pa.iva)}</b> de IVA dual.
+          ICMS/ISS ainda em ${pct(pa.icmsIss, 0)} do valor original${pa.pisCofins > 0 ? ' · PIS/COFINS ainda integrais' : ' · PIS/COFINS extintos'}.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div><h3>Carga ano a ano</h3><p>Como cada regime evolui até o sistema definitivo de 2033.</p></div>
+        </div>
+        ${chartProjecao(proj, ano)}
+        <div class="proj-legend">
+          <span><span class="dot" style="background:#0B5D45"></span>Simples Nacional</span>
+          <span><span class="dot" style="background:#2C5C86"></span>Lucro Presumido</span>
+          <span><span class="dot" style="background:#E0A82E"></span>Lucro Real</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div><h3>Tabela de transição</h3><p>Alíquotas efetivas e carga anual projetada.</p></div>
+        </div>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead><tr><th>Ano</th><th>CBS</th><th>IBS</th><th>ICMS/ISS</th><th>Simples</th><th>Presumido</th><th>Real</th><th>Vence</th></tr></thead>
+            <tbody>${linhas}</tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div><h3>O que a reforma faz com o seu caso</h3><p>Impacto entre 2026 e o sistema definitivo.</p></div>
+        </div>
+        <div class="alerts">
+          <div class="alert ${varSimples > 0 ? 'atencao' : 'ok'}">
+            <span class="ic">${varSimples > 0 ? '📈' : '📉'}</span>
+            <div>
+              <b>Simples Nacional: ${varSimples > 0 ? '+' : ''}${pct(varSimples)} de 2026 para 2033</b>
+              <p>De ${brl(inicial.simples)} para ${brl(final.simples)} por ano. O DAS continua existindo, mas o IBS/CBS entra por fora — é o efeito mais discutido da LC 214. No exercício ${ano}, a carga é de ${brl(atual.simples)}.</p>
+            </div>
+          </div>
+          <div class="alert info">
+            <span class="ic">🔁</span>
+            <div>
+              <b>Crédito amplo muda a lógica</b>
+              <p>No sistema atual, ICMS e ISS são crédito apenas para mercadorias e alguns serviços. Com IBS/CBS, o crédito alcança praticamente todo insumo. Quanto mais insumo, mais o regime regular se aproxima do Simples.</p>
+            </div>
+          </div>
+          <div class="alert info">
+            <span class="ic">🧭</span>
+            <div>
+              <b>Regime vencedor em 2033: ${final.melhor === 'simples' ? 'Simples Nacional' : final.melhor === 'presumido' ? 'Lucro Presumido' : 'Lucro Real'}</b>
+              <p>Carga projetada de ${brl(final[final.melhor])} por ano, alíquota efetiva de ${pct(final.efetivaMelhor)}. A decisão de hoje precisa considerar esse destino, não só o ano corrente.</p>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function chartProjecao(proj, anoAtivo) {
+    const W = 720, H = 290;
+    const M = { l: 56, r: 16, t: 18, b: 34 };
+    const max = Math.max(...proj.flatMap((p) => [p.simples, p.presumido, p.real]), 1);
+    const bruto = max / 4;
+    const mag = Math.pow(10, Math.floor(Math.log10(bruto)));
+    const norm = bruto / mag;
+    const passo = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10) * mag;
+    const niceMax = Math.ceil(max / passo) * passo;
+    const x = (i) => M.l + (i * (W - M.l - M.r)) / (proj.length - 1);
+    const y = (v) => H - M.b - (v / niceMax) * (H - M.t - M.b);
+
+    const ticks = [];
+    for (let v = 0; v <= niceMax + 1; v += passo) ticks.push(v);
+    const series = [
+      { k: 'simples', cor: '#0B5D45' },
+      { k: 'presumido', cor: '#2C5C86' },
+      { k: 'real', cor: '#E0A82E' }
+    ];
+
+    const idxAtivo = proj.findIndex((p) => p.ano === anoAtivo);
+
+    return `
+      <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Projeção da carga tributária de 2026 a 2033">
+        ${ticks.map((t) => `
+          <line class="grid-line" x1="${M.l}" y1="${y(t)}" x2="${W - M.r}" y2="${y(t)}"/>
+          <text x="${M.l - 8}" y="${y(t) + 3.5}" text-anchor="end">${compact(t).replace('R$ ', '')}</text>
+        `).join('')}
+        ${idxAtivo >= 0 ? `<rect x="${Math.max(M.l, x(idxAtivo) - 22)}" y="${M.t}" width="${Math.min(44, W - M.r - Math.max(M.l, x(idxAtivo) - 22))}" height="${H - M.t - M.b}" fill="var(--brand)" opacity="0.06" rx="6"/>` : ''}
+        ${series.map((s) => {
+          const d = proj.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(p[s.k]).toFixed(1)}`).join(' ');
+          return `<path class="series" d="${d}" stroke="${s.cor}"/>`;
+        }).join('')}
+        ${series.map((s) => proj.map((p, i) => `
+          <circle class="pt" cx="${x(i).toFixed(1)}" cy="${y(p[s.k]).toFixed(1)}" r="${i === idxAtivo ? 4 : 2.6}" fill="${s.cor}"/>
+        `).join('')).join('')}
+        ${proj.map((p, i) => `<text x="${x(i).toFixed(1)}" y="${H - 12}" text-anchor="middle" ${p.ano === anoAtivo ? 'style="fill:var(--brand);font-weight:700"' : ''}>${p.ano}</text>`).join('')}
+        <line class="axis-line" x1="${M.l}" y1="${H - M.b}" x2="${W - M.r}" y2="${H - M.b}"/>
+      </svg>`;
+  }
+
+  /* -------------------------------- memória -------------------------------- */
+  function renderMemoria() {
+    const opts = [
+      ['simples', 'Simples Nacional'],
+      ['presumido', 'Lucro Presumido'],
+      ['real', 'Lucro Real']
+    ];
+
+    $('view-memoria').innerHTML = `
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3>Memória de cálculo</h3>
+            <p>Linha por linha, com a fórmula e a base legal. É aqui que o número deixa de ser caixa-preta.</p>
+          </div>
+        </div>
+        <div class="seg seg-3" id="segMemoria" role="group" aria-label="Escolher regime">
+          ${opts.map(([v, l]) => `<button class="seg-btn" type="button" data-v="${v}" aria-pressed="${memoriaRegime === v}">${l}</button>`).join('')}
+        </div>
+      </div>
+      <div id="memoriaCorpo">${ledgerHTML(memoriaRegime)}</div>
+      <div class="card">
+        <div class="card-head">
+          <div><h3>Exportar</h3><p>Leve a memória para a planilha ou para o contador.</p></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-primary no-print" type="button" id="csvBtn">Baixar CSV</button>
+          <button class="btn btn-ghost no-print" type="button" id="printBtn">Imprimir / PDF</button>
+          <button class="btn btn-ghost no-print" type="button" id="copyBtn">Copiar resumo</button>
+        </div>
+      </div>`;
+  }
+
+  function ledgerHTML(regime) {
+    const b = sim.base[regime];
+    const r = sim.reforma.lista.find((x) => x.regime === regime);
+    const row = (q, a, sub = '', cls = '') => `
+      <div class="ledger-row ${cls}">
+        <div class="q">${q}${sub ? `<small>${sub}</small>` : ''}</div>
+        <div class="a">${a}</div>
+      </div>`;
+
+    let corpo = '';
+
+    if (regime === 'simples') {
+      corpo = `
+        <div class="ledger-head">
+          <span>${esc(b.anexoNome)} — ${esc(b.anexoDesc)}</span>
+          <span class="badge-anexo">${b.faixaIndice + 1}ª faixa</span>
+        </div>
+        ${row('Receita bruta dos últimos 12 meses (RBT12)', brl(b.detalhe.rbt12), 'Faturamento mensal × 12')}
+        ${row('Folha de pagamento dos 12 meses', brl(b.folha12), 'Base do Fator R e da CPP')}
+        ${DATA.SETORES[sim.input.setor].fatorR
+          ? row('Fator R = folha ÷ receita', pct(b.fatorR), b.fatorR >= 0.28 ? '≥ 28% → Anexo III' : '< 28% → Anexo V')
+          : ''}
+        ${row('Anexo aplicável', b.anexoNome, b.anexoDesc)}
+        ${row('Alíquota nominal da faixa', pct(b.faixaNominal), `Parcela a deduzir: ${brl(b.parcelaDeduzir)}`)}
+        <div class="formula">efetiva = (RBT12 × nominal − PD) ÷ RBT12<br>= (${brl(b.detalhe.rbt12)} × ${pct(b.faixaNominal)} − ${brl(b.parcelaDeduzir)}) ÷ ${brl(b.detalhe.rbt12)} = <b>${pct(b.efetiva)}</b></div>
+        ${row('DAS anual', brl(b.dasAnual), `Equivalente a ${brl(b.dasMensal)} por mês`)}
+        ${b.cppFora > 0 ? row('CPP recolhida fora do DAS', brl(b.cppFora), 'Anexo IV não inclui a contribuição previdenciária') : ''}
+        ${row('<b>Total anual</b>', `<b>${brl(b.total)}</b>`, '', 'total')}
+        ${row('Alíquota efetiva total', pct(b.efetivaTotal), 'Inclui CPP quando recolhida fora do DAS')}
+        ${row('Base legal', 'LC 123/2006, art. 18 e Anexos I a V', 'Resolução CGSN 140/2018', 'legal')}`;
+    }
+
+    if (regime === 'presumido') {
+      const p = b;
+      corpo = `
+        <div class="ledger-head">
+          <span>Lucro Presumido — apuração trimestral</span>
+          <span class="badge-anexo">${pct(p.presuncaoIRPJ, 0)} IRPJ</span>
+        </div>
+        ${row('Receita bruta anual', brl(sim.r12))}
+        ${row('Base presumida do IRPJ', brl(p.baseIRPJ), `Receita × ${pct(p.presuncaoIRPJ, 0)} de presunção`)}
+        ${row('IRPJ 15%', brl(p.irpj.normal))}
+        ${row('Adicional de 10%', brl(p.irpj.adicional), `Sobre o que excede ${brl(240000)} por ano`)}
+        ${row('CSLL 9%', brl(p.csll), `Base presumida de ${pct(p.presuncaoCSLL, 0)} = ${brl(p.baseCSLL)}`)}
+        ${row('PIS/COFINS cumulativo', brl(p.pisCofins), '3,65% sobre a receita, sem crédito')}
+        ${p.icms > 0 ? row('ICMS', brl(p.icms), `Débito ${brl(p.icmsDebito)} − crédito ${brl(p.icmsCredito)}`) : ''}
+        ${p.iss > 0 ? row('ISS', brl(p.iss), `${pct(sim.input.iss)} sobre a receita`): ''}
+        ${row('CPP / INSS patronal', brl(p.cpp), `27,8% sobre a folha de ${brl(p.folha12)}`)}
+        <div class="formula">Total = IRPJ + CSLL + PIS/COFINS + ICMS/ISS + CPP<br>= ${brl(p.irpj.total)} + ${brl(p.csll)} + ${brl(p.pisCofins)} + ${brl(p.icms + p.iss)} + ${brl(p.cpp)}</div>
+        ${row('<b>Total anual</b>', `<b>${brl(p.total)}</b>`, '', 'total')}
+        ${row('Alíquota efetiva', pct(p.efetiva), '', 'total')}
+        ${row('Base legal', 'Lei 9.249/1995 · Lei 9.718/1998', 'Presunções do art. 15 da Lei 9.249/1995', 'legal')}`;
+    }
+
+    if (regime === 'real') {
+      const p = b;
+      corpo = `
+        <div class="ledger-head">
+          <span>Lucro Real — apuração sobre o resultado</span>
+          <span class="badge-anexo">${pct(p.margemLiquida)} margem</span>
+        </div>
+        ${row('Receita bruta anual', brl(sim.r12))}
+        ${row('(−) Compras e insumos', '− ' + brl(p.compras12), `${pct(sim.input.comprasPct, 0)} da receita`)}
+        ${row('(−) Folha de pagamento', '− ' + brl(p.folha12), `${pct(sim.input.folhaPct, 0)} da receita`)}
+        ${row('(−) CPP sobre a folha', '− ' + brl(p.cpp), '27,8% — despesa dedutível')}
+        ${row('(−) Outras despesas', '− ' + brl(sim.r12 * sim.input.despesasPct), `${pct(sim.input.despesasPct, 0)} da receita`)}
+        ${row('= Lucro real antes do IRPJ', brl(p.lucro), p.prejuizo ? 'Prejuízo: IRPJ e CSLL zerados' : 'Base efetiva de tributação')}
+        ${row('IRPJ 15%', brl(p.irpj.normal))}
+        ${row('Adicional de 10%', brl(p.irpj.adicional))}
+        ${row('CSLL 9%', brl(p.csll))}
+        <div class="formula">PIS/COFINS não cumulativo = receita × 9,25% − insumos × 9,25%<br>= ${brl(p.pisCofinsDebito)} − ${brl(p.pisCofinsCredito)} = <b>${brl(p.pisCofins)}</b></div>
+        ${p.icms > 0 ? row('ICMS', brl(p.icms), `Débito ${brl(p.icmsDebito)} − crédito ${brl(p.icmsCredito)}`) : ''}
+        ${p.iss > 0 ? row('ISS', brl(p.iss), `${pct(sim.input.iss)} sobre a receita`) : ''}
+        ${row('CPP / INSS patronal', brl(p.cpp))}
+        ${row('<b>Total anual</b>', `<b>${brl(p.total)}</b>`, '', 'total')}
+        ${row('Alíquota efetiva', pct(p.efetiva), '', 'total')}
+        ${row('Base legal', 'Lei 9.430/1996 · Lei 9.065/1995', 'Lucro real, adicional de 10% e CSLL', 'legal')}`;
+    }
+
+    const ajuste = `
+      <div class="ledger" style="margin-top:12px">
+        <div class="ledger-head">
+          <span>Ajuste da reforma — ${sim.input.ano}</span>
+          <span class="badge-anexo">LC 214/2025</span>
+        </div>
+        ${row('CBS no ano', pct(sim.reforma.params.cbs), 'Substitui PIS/COFINS')}
+        ${row('IBS no ano', pct(sim.reforma.params.ibs), `Fração de ${pct(sim.input.ibs)} da alíquota cheia`)}
+        ${row('Tratamento setorial', sim.input.reducao > 0 ? `Redução de ${pct(sim.input.reducao, 0)}` : 'Alíquota cheia', DATA.SETORES[sim.input.setor].label)}
+        ${r.regime === 'simples'
+          ? row('DAS ajustado', brl(r.das),
+              sim.input.simplesModo === 'fora'
+                ? 'DAS mantido integralmente neste modelo'
+                : (sim.reforma.params.pisCofins === 1 && sim.reforma.params.icmsIss === 1
+                    ? 'Nenhuma parcela substituída neste exercício'
+                    : 'Sem PIS/COFINS e sem ICMS/ISS na proporção da transição'))
+          : ''}
+        ${row('Débito de IBS + CBS', brl(r.debitoIva), `Receita × ${pct(sim.reforma.params.iva)} × (1 − redução)`)}
+        ${row('(−) Crédito sobre insumos', '− ' + brl(r.creditoIva), r.creditoIva > 0 ? 'Crédito amplo sobre compras' : 'Modelo sem crédito')}
+        ${row('Carga líquida de IVA', brl(r.iva))}
+        ${row('<b>Total no exercício</b>', `<b>${brl(r.total)}</b>`, '', 'total')}
+        ${row('Alíquota efetiva', pct(r.efetiva), '', 'total')}
+      </div>`;
+
+    return `<div class="card">${corpo}</div>${ajuste}`;
+  }
+
+  /* --------------------------------- plano --------------------------------- */
+  function renderPlano() {
+    const m = sim.reforma.melhor;
+    const pior = [...sim.reforma.lista].sort((a, b) => b.total - a.total)[0];
+    const final = sim.projecao[sim.projecao.length - 1];
+
+    const usaFatorR = DATA.SETORES[sim.input.setor].fatorR;
+    const acoes = [
+      usaFatorR
+        ? ['Confirmar o Fator R', `Seu Fator R está em ${pct(sim.base.simples.fatorR)}. Se ele cruzar 28%, o Simples muda de anexo. Vale revisar a folha antes de fechar o ano.`]
+        : ['Conferir o sublimite de ICMS', `A partir de ${brl(3600000)} de receita anual o ICMS sai do DAS e passa a ser apurado à parte. Se você está perto disso, o comparativo muda de figura.`],
+      ['Travar a receita dos 12 meses', 'O Simples é calculado pela receita acumulada, não pela do mês. Um pico em dezembro muda a faixa do ano inteiro.'],
+      ['Mapear o crédito de IBS/CBS', 'Liste os insumos que hoje não geram crédito de PIS/COFINS. Eles passam a gerar crédito em 2027 — e isso pode inverter a decisão.'],
+      ['Simular a migração em 2027', `A CBS cheia entra em 2027. Rode este cenário com o exercício de 2027 antes de decidir continuar no Simples.`],
+      ['Preparar o split payment', 'A LC 214 prevê recolhimento no momento do pagamento. Isso muda o fluxo de caixa, não a alíquota — mas muda muito a operação.'],
+      ['Documentar a decisão', 'Guarde esta memória de cálculo com a data. Se a fiscalização questionar a opção, o critério técnico é a sua defesa.']
+    ];
+
+    $('view-plano').innerHTML = `
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3>Plano de ação</h3>
+            <p>Seis movimentos, na ordem em que costumam importar.</p>
+          </div>
+        </div>
+        <div class="plan">
+          ${acoes.map(([t, d], i) => `
+            <div class="plan-item">
+              <span class="num">${i + 1}</span>
+              <div><b>${t}</b><p>${d}</p></div>
+            </div>`).join('')}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div><h3>Resumo executivo</h3><p>O parágrafo que você leva para a reunião.</p></div>
+        </div>
+        <p style="font-size:13.5px;line-height:1.65;color:var(--ink-2)">
+          Para ${sim.input.nome ? `<b>${esc(sim.input.nome)}</b>` : 'a empresa'}, com faturamento de
+          <b>${brl(sim.input.faturamento)}/mês</b> (${brl(sim.r12)}/ano) no setor de
+          ${DATA.SETORES[sim.input.setor].label.toLowerCase()} em ${sim.input.uf}, o regime mais econômico em
+          <b>${sim.input.ano}</b> é o <b>${esc(m.nome)}</b>, com carga estimada de
+          <b>${brl(m.total)}/ano</b> (${pct(m.efetiva)} da receita) — ${brl(sim.reforma.segundo.total - m.total)} a menos
+          que o ${esc(sim.reforma.segundo.nome)} e ${brl(pior.total - m.total)} a menos que o ${esc(pior.nome)}.
+          Na projeção para 2033, o vencedor passa a ser o
+          <b>${final.melhor === 'simples' ? 'Simples Nacional' : final.melhor === 'presumido' ? 'Lucro Presumido' : 'Lucro Real'}</b>,
+          com ${brl(final[final.melhor])}/ano. Somando os oito anos, a escolha correta vale
+          <b>${brl(sim.economiaCincoAnos)}</b>.
+        </p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px" class="no-print">
+          <button class="btn btn-primary" type="button" id="printBtn2">Gerar PDF</button>
+          <button class="btn btn-ghost" type="button" id="csvBtn2">Baixar CSV</button>
+          <button class="btn btn-ghost" type="button" id="shareBtn2">Copiar link</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div><h3>Perguntas para o contador</h3><p>O simulador dá a direção. A validação é dele.</p></div>
+        </div>
+        <ul style="display:grid;gap:8px;font-size:12.5px;color:var(--ink-2);line-height:1.5">
+          <li>• A folha considerada aqui bate com a base do Fator R (pró-labore incluído)?</li>
+          <li>• Há receita de exportação ou venda para fora do estado que muda o ICMS?</li>
+          <li>• A empresa tem benefício estadual que deixaria de existir em 2033?</li>
+          <li>• O ISS praticado no município é o que está neste cenário?</li>
+          <li>• Existe prejuízo fiscal acumulado que tornaria o Lucro Real mais atraente?</li>
+          <li>• O enquadramento no Simples ainda é possível no ano que vem?</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div><h3>Limites deste simulador</h3><p>O que ele não faz — e você precisa saber.</p></div>
+        </div>
+        <ul style="display:grid;gap:7px;font-size:12px;color:var(--ink-3);line-height:1.5">
+          <li>• Não apura ICMS-ST, DIFAL, IPI monofásico nem substituição tributária.</li>
+          <li>• Não trata regimes específicos da LC 214 (combustíveis, financeiro, imobiliário).</li>
+          <li>• Não considera prejuízo fiscal acumulado, LALUR nem JCP.</li>
+          <li>• Usa alíquotas de referência; as definitivas serão fixadas pelo Senado.</li>
+          <li>• Não substitui apuração oficial, guia de recolhimento nem parecer contábil.</li>
+        </ul>
+      </div>`;
+  }
+
+  /* --------------------------------- barra --------------------------------- */
+  function renderMbar() {
+    const m = sim.reforma.melhor;
+    $('mbarVal').textContent = brl(m.total) + ' · ' + pct(m.efetiva);
+    const ps = $('panelSum');
+    if (ps) ps.textContent = m.nome.split(' ')[0] + ' · ' + brl(m.total);
+  }
+
+  /* -------------------------------- gráficos -------------------------------- */
+
+  /* ------------------------------- interação ------------------------------- */
+  function preencherControles() {
+    $('setores').innerHTML = Object.entries(DATA.SETORES).map(([k, s]) => `
+      <button class="sector" type="button" data-setor="${k}" aria-pressed="${state.setor === k}">
+        <span class="emo">${s.emoji}</span>${s.label}
+      </button>`).join('');
+
+    $('uf').innerHTML = Object.entries(DATA.UFS).map(([k, u]) =>
+      `<option value="${k}">${k} — ${u.nome}</option>`).join('');
+
+    $('ano').innerHTML = DATA.ANOS.map((a) =>
+      `<option value="${a}">${DATA.CRONOGRAMA[a].curto}</option>`).join('');
+
+    $('reducao').innerHTML =
+      `<option value="">Automático (pelo setor)</option>` +
+      DATA.REDUCOES.map((r) => `<option value="${r.valor}">${r.label}</option>`).join('');
+  }
+
+  function syncControles() {
+    document.querySelectorAll('#segTipo .seg-btn').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === state.tipo)));
+    document.querySelectorAll('#segModo .seg-btn').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === state.simplesModo)));
+    document.querySelectorAll('#setores .sector').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.setor === state.setor)));
+    $('nome').value = state.nome;
+    $('uf').value = state.uf;
+    $('iss').value = String(state.iss);
+    $('ano').value = String(state.ano);
+    $('cbs').value = (state.cbs * 100).toFixed(1);
+    $('ibs').value = (state.ibs * 100).toFixed(1);
+    $('reducao').value = state.reducao === null ? '' : String(state.reducao);
+    $('seletivo').value = (state.seletivo * 100).toFixed(1);
+
+    $('faturamento').value = state.faturamento;
+    $('folhaPct').value = Math.round(state.folhaPct * 100);
+    $('comprasPct').value = Math.round(state.comprasPct * 100);
+    $('despesasPct').value = Math.round(state.despesasPct * 100);
+    $('fatVal').value = state.faturamento.toLocaleString('pt-BR');
+
+    atualizarRotulos();
+  }
+
+  /* Marcas da régua recalculadas conforme a escala escolhida. */
+  function marcasDaRegua(max) {
+    const fmtMarca = (v) => {
+      if (v >= 1e6) return (v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 0 }) + ' mi';
+      if (v >= 1e3) return Math.round(v / 1e3) + 'k';
+      return String(v);
+    };
+    const marcas = [0.0025, 0.25, 0.5, 0.75, 1].map((f) => Math.max(10000, Math.round(max * f / 10000) * 10000));
+    marcas[0] = 10000;
+    return marcas.map(fmtMarca);
+  }
+
+  function atualizarRotulos() {
+    const margem = 1 - state.folhaPct - state.comprasPct - state.despesasPct;
+    $('folhaVal').textContent = pct(state.folhaPct, 0);
+    $('comprasVal').textContent = pct(state.comprasPct, 0);
+    $('despesasVal').textContent = pct(state.despesasPct, 0);
+    $('margemVal').textContent = pct(margem);
+    $('margemVal').style.color = margem < 0 ? 'var(--danger)' : '';
+    $('fatAnual').textContent = 'Receita anual: ' + brl(state.faturamento * 12) +
+      ' · mensal equivalente: ' + brl(state.faturamento);
+
+    const anualEl = $('fatAnualVal');
+    if (anualEl && document.activeElement !== anualEl) {
+      anualEl.value = (state.faturamento * 12).toLocaleString('pt-BR');
+    }
+    const mensalEl = $('fatVal');
+    if (mensalEl && document.activeElement !== mensalEl) {
+      mensalEl.value = state.faturamento.toLocaleString('pt-BR');
+    }
+
+    const r = $('faturamento');
+    r.max = state.escalaMax;
+    r.step = state.escalaMax <= 4000000 ? 10000 : 100000;
+    r.value = Math.min(state.escalaMax, state.faturamento);
+
+    const ruler = $('fatRuler');
+    if (ruler) {
+      const marcas = marcasDaRegua(state.escalaMax);
+      if (ruler.children.length === marcas.length) {
+        marcas.forEach((m, i) => { ruler.children[i].textContent = m; });
+      } else {
+        ruler.innerHTML = marcas.map((m) => `<span>${m}</span>`).join('');
+      }
+    }
+
+    document.querySelectorAll('#segEscala .seg-btn').forEach((b) => {
+      b.setAttribute('aria-pressed', String(Number(b.dataset.v) === state.escalaMax));
+    });
+
+    const p = ((Math.min(state.escalaMax, state.faturamento) - r.min) / (r.max - r.min)) * 100;
+    r.style.setProperty('--fill', p + '%');
+    ['folhaPct', 'comprasPct', 'despesasPct'].forEach((id) => {
+      const el = $(id);
+      el.style.setProperty('--fill', ((el.value - el.min) / (el.max - el.min)) * 100 + '%');
+    });
+
+    $('modoHint').textContent = state.simplesModo === 'credito'
+      ? 'DAS sem as parcelas substituídas + IBS/CBS por fora, com crédito sobre insumos. Cenário neutro.'
+      : 'DAS integral + IBS/CBS por fora, sem crédito sobre insumos. Cenário conservador.';
+  }
+
+  function lerFaturamento(txt) {
+    const n = parseInt(String(txt).replace(/[^\d]/g, ''), 10);
+    return Number.isFinite(n) ? n : state.faturamento;
+  }
+
+  /* ------------------------------- eventos ------------------------------- */
+  function ligarEventos() {
+    const painel = document.querySelector('.panel');
+
+    painel.addEventListener('input', (e) => {
+      const t = e.target;
+      switch (t.id) {
+        case 'nome': state.nome = t.value; break;
+        case 'uf': state.uf = t.value; state.icms = DATA.UFS[t.value].icms; break;
+        case 'iss': state.iss = parseFloat(t.value); break;
+        case 'ano': state.ano = parseInt(t.value, 10); break;
+        case 'cbs': state.cbs = (parseFloat(t.value) || 0) / 100; break;
+        case 'ibs': state.ibs = (parseFloat(t.value) || 0) / 100; break;
+        case 'reducao': state.reducao = t.value === '' ? null : parseFloat(t.value); break;
+        case 'seletivo': state.seletivo = (parseFloat(t.value) || 0) / 100; break;
+        case 'faturamento': state.faturamento = parseInt(t.value, 10); $('fatVal').value = state.faturamento.toLocaleString('pt-BR'); break;
+        case 'fatVal': {
+          const v = lerFaturamento(t.value);
+          state.faturamento = Math.min(1000000000, Math.max(1000, v));
+          $('faturamento').value = Math.min(state.escalaMax, state.faturamento);
+          break;
+        }
+        case 'fatAnualVal': {
+          const v = lerFaturamento(t.value);
+          state.faturamento = Math.min(1000000000, Math.max(1000, Math.round(v / 12)));
+          $('faturamento').value = Math.min(state.escalaMax, state.faturamento);
+          break;
+        }
+        case 'folhaPct': state.folhaPct = parseInt(t.value, 10) / 100; break;
+        case 'comprasPct': state.comprasPct = parseInt(t.value, 10) / 100; break;
+        case 'despesasPct': state.despesasPct = parseInt(t.value, 10) / 100; break;
+        default: return;
+      }
+      atualizarRotulos();
+      agendar();
+    });
+
+    painel.addEventListener('blur', (e) => {
+      if (e.target.id === 'fatVal') {
+        $('fatVal').value = state.faturamento.toLocaleString('pt-BR');
+        $('faturamento').value = Math.min(state.escalaMax, state.faturamento);
+        atualizarRotulos();
+      }
+      if (e.target.id === 'fatAnualVal') {
+        $('fatAnualVal').value = (state.faturamento * 12).toLocaleString('pt-BR');
+        atualizarRotulos();
+      }
+    }, true);
+
+    painel.addEventListener('click', (e) => {
+      const setor = e.target.closest('[data-setor]');
+      if (setor) {
+        state.setor = setor.dataset.setor;
+        state.reducao = null;
+        document.querySelectorAll('#setores .sector').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.setor === state.setor)));
+        $('reducao').value = '';
+        agendar(true);
+        return;
+      }
+      const seg = e.target.closest('.seg-btn');
+      if (seg) {
+        const grupo = seg.parentElement.id;
+        if (grupo === 'segTipo') state.tipo = seg.dataset.v;
+        if (grupo === 'segModo') state.simplesModo = seg.dataset.v;
+        if (grupo === 'segEscala') {
+          state.escalaMax = Number(seg.dataset.v);
+          document.querySelectorAll('#segEscala .seg-btn').forEach((b) => b.setAttribute('aria-pressed', String(b === seg)));
+          atualizarRotulos();
+          agendar(true);
+          return;
+        }
+        syncControles();
+        agendar(true);
+      }
+    });
+
+    document.querySelectorAll('.tab').forEach((b) => {
+      b.addEventListener('click', () => {
+        tabAtiva = b.dataset.tab;
+        document.querySelectorAll('.tab').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+        document.querySelectorAll('.view').forEach((v) => v.classList.add('hidden'));
+        $('view-' + tabAtiva).classList.remove('hidden');
+        renderAtiva();
+        if (window.innerWidth < 900) {
+          $('hero').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    });
+
+    $('view-memoria').addEventListener('click', (e) => {
+      const seg = e.target.closest('#segMemoria .seg-btn');
+      if (seg) {
+        memoriaRegime = seg.dataset.v;
+        document.querySelectorAll('#segMemoria .seg-btn').forEach((b) => b.setAttribute('aria-pressed', String(b === seg)));
+        $('memoriaCorpo').innerHTML = ledgerHTML(memoriaRegime);
+      }
+      if (e.target.id === 'csvBtn') exportarCSV();
+      if (e.target.id === 'printBtn') imprimir();
+      if (e.target.id === 'copyBtn') copiarResumo();
+    });
+
+    $('view-plano').addEventListener('click', (e) => {
+      if (e.target.id === 'printBtn2') imprimir();
+      if (e.target.id === 'csvBtn2') exportarCSV();
+      if (e.target.id === 'shareBtn2') compartilhar();
+    });
+
+    $('pdfBtn').addEventListener('click', imprimir);
+    $('shareBtn').addEventListener('click', compartilhar);
+    $('resetBtn').addEventListener('click', () => {
+      state = { ...PADRAO };
+      memoriaRegime = 'simples';
+      syncControles();
+      recalcular();
+      toast('Parâmetros restaurados');
+    });
+
+    $('themeBtn').addEventListener('click', () => {
+      const atual = document.documentElement.getAttribute('data-theme');
+      const novo = atual === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', novo);
+      try { localStorage.setItem('simulatrib:tema', novo); } catch (_) {}
+    });
+
+    $('glossaryBtn').addEventListener('click', () => abrirGlossario());
+    $('modalClose').addEventListener('click', fecharModal);
+    $('modal').addEventListener('click', (e) => { if (e.target.id === 'modal') fecharModal(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharModal(); });
+
+    $('mbarBtn').addEventListener('click', () => {
+      $('hero').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    $('panelToggle').addEventListener('click', () => {
+      const p = document.querySelector('.panel');
+      const colapsado = p.classList.toggle('collapsed');
+      $('panelToggle').setAttribute('aria-expanded', String(!colapsado));
+      $('panelToggle').querySelector('span').textContent = colapsado ? 'Editar' : 'Ocultar';
+      if (!colapsado) p.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+
+  /* ------------------------------- utilidades ------------------------------- */
+  let frame = null;
+  function agendar(estrutural) {
+    if (estrutural) { sujo.panorama = sujo.comparativo = sujo.reforma = sujo.memoria = sujo.plano = true; }
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = null;
+      sim = Engine.simular(state);
+      render();
+    });
+  }
+
+  function prepararImpressao() {
+    const agora = new Date();
+    $('rhSub').textContent = (sim.input.nome || 'Cenário sem identificação') + ' · ' +
+      DATA.SETORES[sim.input.setor].label + ' · ' + sim.input.uf;
+    $('rhMeta').innerHTML = 'Exercício ' + sim.input.ano + '<br>' +
+      agora.toLocaleDateString('pt-BR') + ' às ' +
+      agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    renderPanorama();
+    renderComparativo();
+    renderReforma();
+    renderMemoria();
+    renderPlano();
+  }
+
+  function imprimir() {
+    prepararImpressao();
+    setTimeout(() => window.print(), 60);
+  }
+
+  function toast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._t);
+    t._t = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  function abrirGlossario() {
+    $('modalTitle').textContent = 'Glossário tributário';
+    $('modalBody').innerHTML = `
+      <dl class="gloss">
+        <div><dt>Simples Nacional</dt><dd>Regime unificado para empresas com receita anual de até R$ 4,8 milhões. Um único documento (DAS) recolhe IRPJ, CSLL, PIS, COFINS, CPP, ICMS e ISS.</dd></div>
+        <div><dt>Alíquota efetiva</dt><dd>É a carga real: total de tributos dividido pela receita. No Simples, sai da fórmula (RBT12 × nominal − parcela a deduzir) ÷ RBT12.</dd></div>
+        <div><dt>RBT12</dt><dd>Receita bruta acumulada nos 12 meses anteriores. Define a faixa do Simples — não é o faturamento do mês.</dd></div>
+        <div><dt>Fator R</dt><dd>Folha de pagamento dos 12 meses dividida pela receita dos 12 meses. Acima de 28%, o serviço cai no Anexo III (mais barato); abaixo, no Anexo V.</dd></div>
+        <div><dt>Lucro Presumido</dt><dd>O imposto é calculado sobre uma margem fixada em lei (8% a 32% da receita), independentemente do lucro real.</dd></div>
+        <div><dt>Lucro Real</dt><dd>O imposto incide sobre o lucro efetivo. Permite compensar prejuízo e tomar crédito amplo de PIS/COFINS.</dd></div>
+        <div><dt>CPP</dt><dd>Contribuição Previdenciária Patronal: 20% sobre a folha, mais RAT e terceiros. No Simples dos Anexos I, II, III e V ela está dentro do DAS.</dd></div>
+        <div><dt>IVA dual</dt><dd>O modelo da reforma: CBS (federal) + IBS (estadual e municipal), com crédito amplo e não cumulatividade plena.</dd></div>
+        <div><dt>IBS</dt><dd>Imposto sobre Bens e Serviços. Substitui ICMS e ISS a partir de 2029, com transição até 2033.</dd></div>
+        <div><dt>CBS</dt><dd>Contribuição sobre Bens e Serviços. Substitui PIS, COFINS e IPI, com alíquota cheia a partir de 2027.</dd></div>
+        <div><dt>Imposto Seletivo</dt><dd>O "imposto do pecado": incide sobre bens e serviços prejudiciais à saúde ou ao meio ambiente.</dd></div>
+        <div><dt>Split payment</dt><dd>Mecanismo da LC 214 em que o IBS/CBS é retido e recolhido no momento do pagamento, e não na apuração.</dd></div>
+      </dl>`;
+    $('modal').classList.add('open');
+  }
+
+  function fecharModal() { $('modal').classList.remove('open'); }
+
+  function exportarCSV() {
+    const L = sim.reforma.lista;
+    const linhas = [
+      ['SimulaTrib — Simulador Tributário (LC 214/2025)'],
+      ['Gerado em', new Date().toLocaleString('pt-BR')],
+      [],
+      ['Empresa', sim.input.nome || '—'],
+      ['Setor', DATA.SETORES[sim.input.setor].label],
+      ['UF', sim.input.uf],
+      ['Faturamento mensal', sim.input.faturamento],
+      ['Receita anual', sim.r12],
+      ['Folha (% receita)', pct(sim.input.folhaPct)],
+      ['Compras (% receita)', pct(sim.input.comprasPct)],
+      ['Despesas (% receita)', pct(sim.input.despesasPct)],
+      ['Exercício', sim.input.ano],
+      [],
+      ['Rubrica', ...L.map((r) => r.nome)],
+      ['IRPJ', ...L.map((r) => (r.regime === 'simples' ? 0 : r.irpj.total))],
+      ['CSLL', ...L.map((r) => (r.regime === 'simples' ? 0 : r.csll))],
+      ['PIS/COFINS', ...L.map((r) => (r.regime === 'simples' ? 0 : r.pisCofins))],
+      ['ICMS/ISS', ...L.map((r) => (r.regime === 'simples' ? 0 : r.icms + r.iss))],
+      ['CPP', ...L.map((r) => (r.regime === 'simples' ? r.cppFora : r.cpp))],
+      ['IBS/CBS', ...L.map((r) => r.iva)],
+      ['DAS', ...L.map((r) => (r.regime === 'simples' ? r.das : 0))],
+      ['TOTAL', ...L.map((r) => r.total)],
+      ['Alíquota efetiva', ...L.map((r) => pct(r.efetiva))],
+      [],
+      ['Projeção'],
+      ['Ano', 'Simples', 'Presumido', 'Real', 'Vencedor'],
+      ...sim.projecao.map((p) => [p.ano, p.simples, p.presumido, p.real, p.melhor])
+    ];
+
+    const csv = '\uFEFF' + linhas.map((l) =>
+      l.map((c) => {
+        const s = String(c == null ? '' : c);
+        return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+      }).join(';')).join('\r\n');
+
+    baixar(csv, 'simulatrib-' + (sim.input.nome || 'cenario').replace(/[^\w]+/g, '-').toLowerCase() + '.csv', 'text/csv;charset=utf-8');
+    toast('CSV gerado');
+  }
+
+  function baixar(conteudo, nome, tipo) {
+    const blob = new Blob([conteudo], { type: tipo });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = nome;
+    document.body.appendChild(a); a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function copiarResumo() {
+    const m = sim.reforma.melhor;
+    const txt = `SimulaTrib — ${sim.input.ano}
+${sim.input.nome || 'Cenário'} · ${DATA.SETORES[sim.input.setor].label} · ${sim.input.uf}
+Faturamento: ${brl(sim.input.faturamento)}/mês (${brl(sim.r12)}/ano)
+Melhor regime: ${m.nome} — ${brl(m.total)}/ano (${pct(m.efetiva)})
+Alternativas: ${sim.reforma.lista.filter(r => r !== m).map(r => `${r.nome} ${brl(r.total)}`).join(' · ')}
+Economia vs 2º lugar: ${brl(sim.reforma.segundo.total - m.total)}/ano`;
+    navigator.clipboard.writeText(txt).then(() => toast('Resumo copiado'), () => toast('Não foi possível copiar'));
+  }
+
+  function compartilhar() {
+    const dados = btoa(encodeURIComponent(JSON.stringify(state)));
+    const url = location.origin + location.pathname + '#s=' + dados;
+    navigator.clipboard.writeText(url).then(
+      () => toast('Link do cenário copiado'),
+      () => toast('Copie da barra de endereços')
+    );
+  }
+
+  function lerAbaDaURL() {
+    const m = /(?:^|[#&])t=([a-z]+)/.exec(location.hash);
+    const validas = ['panorama', 'comparativo', 'reforma', 'memoria', 'plano'];
+    if (m && validas.includes(m[1])) tabAtiva = m[1];
+  }
+
+  function carregarDaURL() {
+    const partes = location.hash.replace(/^#/, '').split('&');
+    const alvo = partes.find((p) => p.startsWith('s='));
+    if (!alvo) return false;
+    try {
+      const obj = JSON.parse(decodeURIComponent(atob(alvo.slice(2))));
+      state = { ...PADRAO, ...obj };
+      return true;
+    } catch (_) { return false; }
+  }
+
+  /* --------------------------------- boot --------------------------------- */
+  function init() {
+    try {
+      const tema = localStorage.getItem('simulatrib:tema');
+      if (tema) document.documentElement.setAttribute('data-theme', tema);
+    } catch (_) {}
+
+    if (window.innerWidth <= 900) {
+      document.querySelector('.panel').classList.add('collapsed');
+      $('panelToggle').setAttribute('aria-expanded', 'false');
+      $('panelToggle').querySelector('span').textContent = 'Editar';
+    }
+    preencherControles();
+    carregarDaURL();
+    lerAbaDaURL();
+    syncControles();
+    ligarEventos();
+    document.querySelectorAll('.tab').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.tab === tabAtiva)));
+    document.querySelectorAll('.view').forEach((v) => v.classList.add('hidden'));
+    $('view-' + tabAtiva).classList.remove('hidden');
+    sim = Engine.simular(state);
+    render();
+
+    // persistência local
+    window.addEventListener('beforeunload', () => {
+      try { localStorage.setItem('simulatrib:estado', JSON.stringify(state)); } catch (_) {}
+    });
+  }
+
+  window.addEventListener('beforeprint', prepararImpressao);
+
+  document.addEventListener('DOMContentLoaded', init);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "simulatrib-contratos",
+  "version": "2.0.0",
+  "description": "Sistema de gestão de contratos públicos com análise de reequilíbrio econômico-financeiro da reforma tributária e simulador de BDI pelo TCU",
+  "main": "server.js",
+  "private": true,
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/core.test.js"
+  },
+  "dependencies": {},
+  "keywords": ["reforma-tributaria", "ibs", "cbs", "bdi", "tcu", "contratos-publicos"],
+  "license": "UNLICENSED"
+}

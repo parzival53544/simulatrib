@@ -1,3 +1,25 @@
+# SimulaTrib
+
+Dois produtos no mesmo repositório.
+
+| | O que é | Como abrir |
+|---|---|---|
+| **v1 — Simulador de regimes** | Compara Simples, Presumido e Real, hoje e na transição de 2026 a 2033. Arquivo único, offline. | duplo clique em `index.html` |
+| **v3 — Sistema de contratos** | Multiusuário. Instrução de processo de reequilíbrio econômico-financeiro: verificação, revisão, reajuste, repactuação e aditivo, com parecer em `.docx` e `.pdf`. | `cd sistema && node server.js` → `localhost:4173` |
+
+A v3 está documentada em [`sistema/README.md`](sistema/README.md); a direção de
+design e as decisões visuais, em [`direction-approved.md`](direction-approved.md);
+a pesquisa jurídica que a sustenta, em [`PESQUISA.md`](PESQUISA.md); estado,
+pendências e como retomar, em [`PLANO-SISTEMA.md`](PLANO-SISTEMA.md).
+
+> **Se você está retomando o projeto:** leia `PLANO-SISTEMA.md`, seção 9.
+> Rode `cd sistema && node tests/core.test.js` — se os 128 passarem, o motor
+> está são e qualquer problema é de interface ou de dados.
+
+O restante deste arquivo descreve a **v1**.
+
+---
+
 # SimulaTrib · Simulador Tributário (LC 214/2025)
 
 Simulador paramétrico que compara **Simples Nacional, Lucro Presumido e Lucro Real** — hoje e ao longo da transição da Reforma Tributária (EC 132/2023 + LC 214/2025), de 2026 a 2033.

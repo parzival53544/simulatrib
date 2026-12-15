@@ -313,6 +313,22 @@ html[data-theme="dark"] .sector[aria-pressed="true"] { color: var(--brand-600); 
   content: ""; position: absolute; top: 0; left: 50%; width: 1px; height: 3px; background: var(--line-2);
 }
 
+/* régua ampliável + faturamento anual */
+.escala-row {
+  display: flex; align-items: center; gap: 8px; margin-top: 10px;
+}
+.escala-lbl {
+  font-size: 10px; text-transform: uppercase; letter-spacing: .07em;
+  color: var(--ink-3); font-weight: 600;
+}
+.escala-row .seg { flex: 0 0 auto; }
+.escala-row .seg-btn { padding: 3px 8px; font-size: 11px; }
+.field-anual {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; margin-top: 12px; padding-top: 11px; border-top: 1px dashed var(--line);
+}
+.field-anual .field-label { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+
 /* switch */
 .switch-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; }
 .switch-row .txt { font-size: 12.5px; color: var(--ink-2); }

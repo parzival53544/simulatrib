@@ -113,13 +113,28 @@
             </span>
           </div>
           <div class="range-wrap">
-            <input class="range" id="faturamento" type="range" min="10000" max="1200000" step="5000" value="350000"
+            <input class="range" id="faturamento" type="range" min="10000" max="4000000" step="10000" value="350000"
                    aria-label="Faturamento mensal" aria-valuetext="350 mil reais por mês">
           </div>
           <div class="ruler" id="fatRuler">
-            <span>10k</span><span>180k</span><span>360k</span><span>720k</span><span>1,2M</span>
+            <span>10k</span><span>1 mi</span><span>2 mi</span><span>3 mi</span><span>4 mi</span>
           </div>
-          <p class="step-hint" id="fatAnual" style="margin-top:6px;margin-left:0">Receita anual: R$ 4,2 mi</p>
+          <div class="escala-row">
+            <span class="escala-lbl">Régua</span>
+            <div class="seg" id="segEscala">
+              <button class="seg-btn" data-v="4000000" aria-pressed="true">4 mi</button>
+              <button class="seg-btn" data-v="10000000" aria-pressed="false">10 mi</button>
+              <button class="seg-btn" data-v="50000000" aria-pressed="false">50 mi</button>
+              <button class="seg-btn" data-v="200000000" aria-pressed="false">200 mi</button>
+            </div>
+          </div>
+          <div class="field-anual">
+            <label class="field-label" for="fatAnualVal" style="margin:0">Faturamento anual</label>
+            <span class="val" style="display:flex;align-items:center;gap:3px">R$
+              <input id="fatAnualVal" class="valinput" type="text" inputmode="numeric" value="4.200.000" aria-label="Faturamento anual em reais">
+            </span>
+          </div>
+          <p class="step-hint" id="fatAnual" style="margin-top:6px;margin-left:0">Receita anual: R$ 4,2 mi · mensal equivalente: R$ 350.000</p>
         </div>
 
         <div class="field">

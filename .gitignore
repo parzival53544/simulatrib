@@ -8,3 +8,6 @@ video.mp4
 .shots/
 .frames/
 *.log
+
+# banco local do sistema (é re-semeado na subida; nunca vai para o repositório)
+sistema/data/
