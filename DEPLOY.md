@@ -4,6 +4,11 @@ O sistema de contratos (v3, pasta `sistema/`) roda no Render como **Web Service 
 Funciona porque o projeto não tem nenhuma dependência externa e usa só a biblioteca
 padrão do Node 22 — inclusive o SQLite (`node:sqlite`).
 
+> **Atenção:** o serviço `simulatrib` que já existe em `simulatrib.onrender.com` é o
+> **site estático da v1** (simulador de regimes em `index.html`). Ele não é o sistema novo.
+> O sistema novo é um **Web Service** separado, chamado `simulatrib-sistema`, que ficará em
+> `https://simulatrib-sistema.onrender.com`. Os dois podem coexistir.
+
 **Resumo do que o Render precisa:**
 
 | Item | Como está no projeto |
@@ -25,7 +30,7 @@ O `render.yaml` na raiz já descreve o serviço inteiro.
 1. O código precisa estar no GitHub. Se ainda não estiver, veja **Enviar o código** abaixo.
 2. Em **dashboard.render.com** → **New +** → **Blueprint**.
 3. Escolha o repositório `simulatrib`. O Render lê o `render.yaml` e mostra o serviço `simulatrib` já configurado.
-4. Clique em **Apply**. Em ~1 minuto o sistema está em `https://simulatrib.onrender.com`.
+4. Clique em **Apply**. Em ~1 minuto o sistema está em `https://simulatrib-sistema.onrender.com`.
 
 ## Caminho B — Web Service manual
 
@@ -34,7 +39,7 @@ O `render.yaml` na raiz já descreve o serviço inteiro.
 
 | Campo | Valor |
 |---|---|
-| Name | `simulatrib` |
+| Name | `simulatrib-sistema` |
 | Branch | `main` |
 | Root Directory | `sistema` |
 | Build Command | *(vazio)* |

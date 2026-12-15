@@ -13,7 +13,7 @@
 
 services:
   - type: web
-    name: simulatrib
+    name: simulatrib-sistema
     runtime: node
     rootDir: sistema
     plan: free
