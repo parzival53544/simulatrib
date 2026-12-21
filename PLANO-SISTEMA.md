@@ -1,7 +1,44 @@
 # PLANO — SimulaTrib Contratos (v3)
 
 > Documento vivo. Estado real, decisões e como retomar em outra sessão.
-> Última atualização: **14/12/2026 — madrugada**.
+> Última atualização: **17/12/2026 — 02:50**.
+
+---
+
+## 0. RODADA 5 — redesign "SaaS clara" + revisão completa (CONCLUÍDA)
+
+> Pedido: reanalisar o projeto inteiro, corrigir bugs, elevar ao nível final e
+> adaptar o design geral do app à estética de referência (painel SaaS claro:
+> sidebar branca com ícones, cartões arredondados, acento azul, pills de status).
+> Progresso registrado em tempo real nesta seção.
+
+### Metas da rodada
+
+| # | Meta | Critério de aceite | Status |
+|---|---|---|---|
+| R1 | Auditoria do código (motor, API, UI) | Achados catalogados com gravidade | ✅ |
+| R2 | Correções de backend | Rotas e sessão endurecidas; painel com série anual e pendências corretas | ✅ |
+| R3 | Sistema de design v4 (`autos.css`) | Tokens, componentes e impressão reescritos | ✅ |
+| R4 | Shell: sidebar + topbar + busca global + drawer mobile | Navegação completa, busca funcionando, 390px sem overflow | ✅ |
+| R5 | Painel redesenhado | KPIs, gráfico da carteira, vereditos, gauge de instrução, tabela | ✅ |
+| R6 | Login e telas de acervo redesenhados | Contratos, empresas, parâmetros, usuários, auditoria, guia | ✅ |
+| R7 | Capa, abas e 15 folhas do contrato | Novo cromo aplicado; BDI, curva S e tornado legíveis | ✅ |
+| R8 | Correções funcionais de UI | `Recalcular` persiste; institutos por contrato; medições via cronograma | ✅ |
+| R9 | QA e documentação | Teste de UI automatizado; capturas 1440/390; docs atualizados | ✅ |
+
+### Diário da rodada 5
+
+| Hora | Evento |
+|---|---|
+| 01:15 | Leitura de `PLANO-SISTEMA.md`, `direction-approved.md`, `README.md`, `polish-log.md`; 128 testes do motor conferidos |
+| 01:20 | Auditoria estática de `lib/` e `public/` — achados registrados na seção 7.1 |
+| 01:35 | Backend: escopo da auditoria, cookies tolerantes, hash seguro, `no-cache` + cabeçalhos, painel com `serie` e pendências separadas, medições lidas dos autos |
+| 01:55 | `autos.css` reescrito do zero em tokens "SaaS clara" (v4) — shell, cartões, KPIs, pills, tabelas, gráficos, login, responsivo, impressão |
+| 02:10 | `nucleo.js` reescrito: sidebar com ícones, topbar com busca global (Ctrl K), drawer mobile, painel com gráfico de linha e gauge, login e telas de acervo |
+| 02:25 | `contrato.js`, `institutos.js` e `saida.js`: capa com KPIs, divisorias em pílula, folhas no novo cromo, tornado com eixo/zero, curva S com área |
+| 02:35 | Correções funcionais de UI: premissas do `Recalcular` persistidas, institutos por contrato, repactuação sem resultado precoce, medições via cronograma, glossário normalizado, carimbos próprios |
+| 02:45 | QA visual: 30+ capturas 1440/390 revisadas; ajustes de faixa de abas, régua do BDI, grade de KPIs no celular, e-mail na topbar |
+| 02:50 | `tools/ui-check.js` criado e rodado: **24/24 verificações** passaram (rotas, 15 abas em 2 contratos, fluxos e mobile) |
 
 ---
 
@@ -159,7 +196,9 @@ Se algum destes quebrar, o motor regrediu. Todos estão em
 
 ---
 
-## 7. O que foi corrigido nesta rodada
+## 7. O que foi corrigido
+
+### 7.1 Rodada 4 — repaginação "autos do processo"
 
 | # | Achado | Gravidade | Correção |
 |---|---|---|---|
@@ -176,6 +215,37 @@ Se algum destes quebrar, o motor regrediu. Todos estão em
 | 11 | Painel dizia "Pendências 0" com veredito inconclusivo por falta de prova | Média | Pendências separadas em *de instrução* e *de prova* |
 | 12 | Planilha, cronograma, curva ABC e medições abriam vazias no exemplo | Média | Semeados 7 itens (total exato 1.850.000) e 6 competências (total exato 555.303,93) |
 
+### 7.2 Rodada 5 — redesign "SaaS clara" + revisão completa
+
+**Backend e sessão**
+
+| # | Achado | Gravidade | Correção |
+|---|---|---|---|
+| 1 | `/api/auditoria` devolvia a trilha global para a contratada (vazamento de escopo) | **Alta** | Quem não vê tudo recebe só a auditoria dos contratos do seu escopo; `limite` com piso de 1 |
+| 2 | Cookie com `%` inválido derrubava a requisição em `decodeURIComponent` | Média | Decodificação tolerante, mantendo o valor bruto em caso de erro |
+| 3 | `timingSafeEqual` lançava exceção com hash corrompido no banco | Média | Confere comprimento antes de comparar; hash inválido devolve `false` |
+| 4 | JS/CSS servidos com `Cache-Control` de 1 h escondiam correções | Média | `no-cache` para `.html/.js/.css/.json` + `nosniff`, `Referrer-Policy`, `X-Frame-Options` |
+| 5 | Painel sem série anual; pendências de instrução e de prova somadas | Média | `/api/painel` devolve `serie` 2026–2033, `pleitoBruto`, `credito`, `pendProva`, `pendInstrucao`; `anoRef` limitado a 2026–2033 |
+| 6 | Medições presumiam prova `declarada` e ignoravam o cronograma importado | **Alta** | Prova padrão lida dos autos (`provaDoContrato`); distribuição pelo cronograma quando existe; avisos comparam com o saldo declarado |
+
+**Interface e fluxos**
+
+| # | Achado | Gravidade | Correção |
+|---|---|---|---|
+| 7 | `Recalcular` da verificação/revisão fazia POST e o `rotear()` seguinte descartava as premissas | **Alta** | Premissas persistidas em `CONTRATO.opcoes[id]` e enviadas na URL do prontuário; o exercício acompanha o marco de corte |
+| 8 | Resultado de reajuste, repactuação e aditivo era global e vazava entre contratos | **Alta** | Estado por contrato em `INSTITUTOS.estado[id]`, com os valores digitados preservados no formulário |
+| 9 | Repactuação mostrava resultado 0,00% ao abrir e alerta contraditório sobre dedicação exclusiva | Média | Resultado só aparece depois de calcular; elegibilidade avaliada pelo tipo do objeto |
+| 10 | Carimbo de reajuste/repactuação/aditivo usava rótulo de veredito ("Revisão de ofício para menos") | Média | `NUCLEO.carimbo` aceita rótulo próprio; classe neutra `info` para resultado conforme |
+| 11 | `Guia e glossário` caía em "Não foi possível abrir esta folha" (`glossario` é dicionário, não lista) | **Bloqueante** | `glossarioLista()` normaliza `{t,d,ex}` → `{termo,definicao,exemplo}` e é usado também na busca global |
+| 12 | Faixa de abas cortava "Pareceres" em 1440 px, sem pista de rolagem | Média | Faixa quebra em duas linhas no desktop e volta a rolar no celular |
+| 13 | Régua do BDI: rótulo de valor invadia o subtítulo da seção | Média | Respiro de 96 px no topo da régua |
+| 14 | Tornado: cor do eixo misto trocava no meio da barra; sem eixo nem marca da base | Média | Eixo ± com zero no centro, cor cortada exatamente no zero, marca do pleito na base e legenda |
+| 15 | Capa e folhas usavam markup antigo e fechavam `</main>` sobrando após o novo shell | **Bloqueante** | Capa com KPIs e divisorias com ícones; layout fechado com `</div></div>` |
+| 16 | Topbar repetia nome e papel ("Administrador do órgão" duas vezes) | Baixa | Mostra o e-mail quando nome e papel coincidem |
+| 17 | Cartão do guia na lateral: círculo decorativo sobre o título | Baixa | Opacidade reduzida e título acima da decoração |
+| 18 | Medições não indicavam a distribuição usada; processo exibia chaves cruas (`especial`, `menos`) | Baixa | Subtítulo informa a distribuição; métricas com nomes legíveis |
+| 19 | `tests/ui.test.py` (v2) quebrado desde a repaginação | Média | Substituído por `tools/ui-check.js` (CDP, zero dependências): 24 verificações de rotas, abas, fluxos e mobile |
+
 ---
 
 ## 8. Pendências, em ordem
@@ -186,11 +256,10 @@ Se algum destes quebrar, o motor regrediu. Todos estão em
 2. **Pleito item a item.** Hoje o percentual incide sobre o valor global. Com a
    analítica importada dá para recalcular preço unitário por serviço — que é
    como o órgão examina.
-3. **Tornado de cenários com eixo e linha de zero.** Hoje as barras mostram
-   amplitude sem escala visível.
-4. **Teste de interface automatizado.** O `python tests/ui.test.py` da v2 não
-   sobreviveu à repaginação. `tools/shoot.js` cobre o visual, não a interação.
-5. **Alertas de prazo.** Art. 376: pleitear na vigência e antes da prorrogação.
+3. **Alertas de prazo.** Art. 376: pleitear na vigência e antes da prorrogação.
+
+> Resolvidos na rodada 5: tornado com eixo e linha de zero (item 3 anterior) e
+> teste de interface automatizado (item 4 anterior — `tools/ui-check.js`).
 
 ---
 
@@ -199,9 +268,11 @@ Se algum destes quebrar, o motor regrediu. Todos estão em
 1. `cd sistema && node tests/core.test.js` — se os 128 passarem, o motor está
    são e qualquer problema é de interface ou de dados.
 2. `node server.js` e abrir `http://localhost:4173`.
-3. Ler `direction-approved.md` (Registros 3 e 4) antes de mexer em desenho: a
-   direção é "autos do processo" e está fechada.
-4. Para QA visual: `node tools/shoot.js "<url>" saida.png 1440 1000 <email> <senha>`
+3. Ler `direction-approved.md` (Registros 3, 4 e 5) antes de mexer em desenho:
+   a direção vigente é "SaaS clara" — autos do processo em mesa de trabalho moderna.
+4. Para QA de interação: `node tools/ui-check.js` (com o servidor no ar) —
+   24 verificações de rotas, abas, fluxos e mobile.
+   Para QA visual: `node tools/shoot.js "<url>" saida.png 1440 1000 <email> <senha>`
    — usa o Chrome já instalado, sem baixar navegador.
 5. Se for mexer em banco: apagar `data/simulatrib.db*` força a semeadura limpa.
 

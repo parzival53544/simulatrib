@@ -14,7 +14,8 @@ pendências e como retomar, em [`PLANO-SISTEMA.md`](PLANO-SISTEMA.md).
 
 > **Se você está retomando o projeto:** leia `PLANO-SISTEMA.md`, seção 9.
 > Rode `cd sistema && node tests/core.test.js` — se os 128 passarem, o motor
-> está são e qualquer problema é de interface ou de dados.
+> está são e qualquer problema é de interface ou de dados. Com o servidor no ar,
+> `node tools/ui-check.js` confere a interface (24 verificações via Chrome).
 
 O restante deste arquivo descreve a **v1**.
 

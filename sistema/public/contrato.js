@@ -22,9 +22,17 @@ NUCLEO.aba = function (chave, def) {
 
 /* ------------------------------- abrir ---------------------------------- */
 
+CONTRATO.opcoes = CONTRATO.opcoes || {};
+
 CONTRATO.abrir = async function (id, aba) {
   if (!id) return NUCLEO.views.contratos();
-  const autos = await NUCLEO.api('GET', `/api/contratos/${id}/autos`);
+  const op = CONTRATO.opcoes[String(id)] || {};
+  const qs = new URLSearchParams();
+  if (op.anoRef) qs.set('anoRef', op.anoRef);
+  if (op.prova) qs.set('prova', op.prova);
+  if (op.marco) qs.set('marco', op.marco);
+  const q = qs.toString();
+  const autos = await NUCLEO.api('GET', `/api/contratos/${id}/autos${q ? '?' + q : ''}`);
   CONTRATO.atual = { id, autos };
 
   const capa = CONTRATO.capa(autos, aba);
@@ -33,11 +41,12 @@ CONTRATO.abrir = async function (id, aba) {
   const conteudo = await def.render({ id, autos, aba });
 
   return `${NUCLEO.cabecalho('#/contratos')}
-  <main class="conteudo">
-    ${capa}
-    ${divisorias}
-    <div id="folha-aba">${conteudo}</div>
-  </main>`;
+    <main class="conteudo" id="conteudo">
+      ${capa}
+      ${divisorias}
+      <div id="folha-aba">${conteudo}</div>
+    </main>
+  </div></div>`;
 };
 
 /* -------------------------------- capa ---------------------------------- */
@@ -54,36 +63,62 @@ CONTRATO.capa = function (a, aba) {
      Repetir na capa seria carimbar duas vezes o mesmo parecer. */
   const carimboCapa = aba === 'verificacao' ? ''
     : `<div>${NUCLEO.carimbo(v.chave, valorSelo, `${NUCLEO.fmt.pct(p.percentual, 2)} do saldo`)}</div>`;
-  return `<section class="folha" style="margin-bottom:0;border-bottom:none">
-    <div class="entre" style="align-items:flex-start;gap:24px;flex-wrap:wrap">
+  const kpi = NUCLEO.kpi || (() => '');
+
+  const kpis = [
+    kpi({
+      rotulo: 'Saldo a executar', icone: 'carteira', cor: '',
+      valor: NUCLEO.fmt.brlCurto(c.saldo),
+      pill: `<span class="pill azul">${c.mesesRestantes} meses</span>`,
+      nota: c.saldoDeclarado ? 'saldo declarado' : 'rateado pelo prazo'
+    }),
+    kpi({
+      rotulo: 'Valor atual', icone: 'documento', cor: 'roxa',
+      valor: NUCLEO.fmt.brlCurto(c.valorAtual),
+      pill: `<span class="pill">inicial ${NUCLEO.fmt.brlCurto(c.valorInicial)}</span>`
+    }),
+    kpi({
+      rotulo: 'Trilha jurídica', icone: 'verificacao', cor: 'verde',
+      valor: NUCLEO.esc(a.verificacao.trilha.nome.replace('Trilha ', '')),
+      pill: `<span class="pill azul">${NUCLEO.esc(a.verificacao.trilha.chave === 'especial' ? 'arts. 373–377 da LC 214' : a.verificacao.trilha.chave === 'geral' ? 'art. 134 da Lei 14.133' : a.verificacao.trilha.chave === 'precificado' ? 'impacto precificado' : 'falta a data da proposta')}</span>`
+    }),
+    kpi({
+      rotulo: 'Instrução', icone: 'lista', cor: pend.length ? 'ambar' : 'verde',
+      valor: pend.length ? `${pend.length} pendência${pend.length > 1 ? 's' : ''}` : 'completa',
+      pill: `<span class="pill ${pend.length ? 'ambar' : 'verde'}">${a.instrucao.documentos.length} documento(s)</span>`
+    })
+  ].join('');
+
+  return `<section class="capa">
+    <div class="capa-topo">
       <div style="min-width:0;flex:1 1 420px">
-        <div class="rotulo">${NUCLEO.esc(c.orgao || 'Órgão contratante')}${c.unidade ? ' · ' + NUCLEO.esc(c.unidade) : ''}</div>
-        <h1 class="serif" style="font-size:clamp(23px,2.6vw,32px);line-height:1.14;letter-spacing:-.015em;margin:8px 0 10px;max-width:26ch">${NUCLEO.esc(c.nome)}</h1>
-        <div class="flex quebra" style="gap:8px 14px">
-          <span class="mono pequeno">${NUCLEO.esc(c.numero || 'sem número')}</span>
+        <nav class="capa-miga" aria-label="Trilha de navegação">
+          <a href="#/contratos">Contratos</a><span>/</span><span>${NUCLEO.esc(c.orgao || 'Órgão contratante')}</span>
+        </nav>
+        <h1 class="capa-titulo">${NUCLEO.esc(c.nome)}</h1>
+        <div class="capa-tags">
+          <span class="capa-num">${NUCLEO.esc(c.numero || 'sem número')}</span>
           <span class="pequeno mudo">${NUCLEO.esc(c.processo || 'processo não informado')}</span>
           ${NUCLEO.selo(tipo.nome || c.tipo || '—')}
           ${NUCLEO.selo(reg.nome || c.regime || 'regime não informado')}
           ${c.numero && /EXEMPLO/i.test(c.numero) ? NUCLEO.selo('exemplo fictício', 'alerta') : ''}
         </div>
       </div>
-      ${carimboCapa}
+      <div class="capa-acoes">
+        ${carimboCapa}
+      </div>
     </div>
-
-    <div class="metricas" style="margin-top:24px">
-      <div><div class="num-rotulo">Saldo a executar</div><div class="num-medio">${NUCLEO.fmt.brlCurto(c.saldo)}</div>
-        <div class="mini mudo">${c.saldoDeclarado ? 'saldo declarado' : 'rateado pelo prazo'} · ${c.mesesRestantes} meses</div></div>
-      <div><div class="num-rotulo">Valor atual</div><div class="num-medio">${NUCLEO.fmt.brlCurto(c.valorAtual)}</div>
-        <div class="mini mudo">inicial ${NUCLEO.fmt.brlCurto(c.valorInicial)}</div></div>
-      <div><div class="num-rotulo">Trilha jurídica</div><div class="num-medio" style="font-size:15px;line-height:1.3">${NUCLEO.esc(a.verificacao.trilha.nome.replace('Trilha ', ''))}</div>
-        <div class="mini mudo">${NUCLEO.esc(a.verificacao.trilha.chave === 'especial' ? 'arts. 373–377 da LC 214' : a.verificacao.trilha.chave === 'geral' ? 'art. 134 da Lei 14.133' : a.verificacao.trilha.chave === 'precificado' ? 'impacto precificado' : 'falta a data da proposta')}</div></div>
-      <div><div class="num-rotulo">Instrução</div><div class="num-medio">${pend.length ? pend.length + ' pendência' + (pend.length > 1 ? 's' : '') : 'completa'}</div>
-        <div class="mini mudo">${a.instrucao.documentos.length} documento(s) juntado(s)</div></div>
-    </div>
+    <div class="kpis capa-kpis">${kpis}</div>
   </section>`;
 };
 
 /* ----------------------------- divisórias ------------------------------- */
+
+const ICONE_ABA = {
+  dados: 'documento', planilha: 'planilha', bdi: 'grafico', cronograma: 'calendario', abc: 'lista', memoria: 'processo',
+  verificacao: 'verificacao', revisao: 'revisao', reajuste: 'reajuste', repactuacao: 'repactuacao', aditivo: 'aditivo',
+  parecer: 'parecer', medicoes: 'medicoes', cenarios: 'cenarios', processo: 'processo'
+};
 
 CONTRATO.divisorias = function (id, atual, a) {
   const grupos = GRUPOS_ABA.map((g) => {
@@ -93,7 +128,8 @@ CONTRATO.divisorias = function (id, atual, a) {
       ${abas.map(([chave, def]) => {
         let ponto = '';
         if (chave === 'verificacao') ponto = `<span class="div-aba-ponto ${a.verificacao.veredito.chave}"></span>`;
-        return `<a class="div-aba" role="tab" aria-selected="${chave === atual}" href="#/contrato/${id}/${chave}">${NUCLEO.esc(def.rotulo)}${ponto}</a>`;
+        const ico = NUCLEO.ic ? NUCLEO.ic(ICONE_ABA[chave] || 'documento', 14) : '';
+        return `<a class="div-aba" role="tab" aria-selected="${chave === atual}" href="#/contrato/${id}/${chave}">${ico}<span>${NUCLEO.esc(def.rotulo)}</span>${ponto}</a>`;
       }).join('')}
     </div>`;
   }).join('');
@@ -365,13 +401,14 @@ NUCLEO.aba('cronograma', {
        retângulo vazio e não se lê a proporção do desembolso. */
     const grades = [0, 0.25, 0.5, 0.75, 1].map((v) => {
       const y = py(v).toFixed(1);
-      return `<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="var(--filete-fraco)" stroke-width="1"/>
-        <text x="${x0 - 8}" y="${Number(y) + 4}" text-anchor="end" font-family="monospace" font-size="11" fill="var(--tinta-4)">${Math.round(v * 100)}%</text>`;
+      return `<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="var(--line)" stroke-width="1" stroke-dasharray="${v === 0 ? '' : '3 4'}"/>
+        <text x="${x0 - 8}" y="${Number(y) + 4}" text-anchor="end" font-family="monospace" font-size="11" fill="var(--ink-4)">${Math.round(v * 100)}%</text>`;
     }).join('');
 
     const rotulosMes = cron.meses.map((m, i) =>
-      `<text x="${px(i).toFixed(1)}" y="${altura - 8}" text-anchor="middle" font-family="monospace" font-size="10.5" fill="var(--tinta-4)">${NUCLEO.esc(String(m).replace(/^\d{4}-/, ''))}</text>`
+      `<text x="${px(i).toFixed(1)}" y="${altura - 8}" text-anchor="middle" font-family="monospace" font-size="10.5" fill="var(--ink-4)">${NUCLEO.esc(String(m).replace(/^\d{4}-/, ''))}</text>`
     ).join('');
+    const area = `${x0},${y1} ${pontos} ${x1},${y1}`;
 
     const linhas = cron.linhas.map((l) => [
       `<span class="pequeno">${NUCLEO.esc(l.rotulo)}</span>`,
@@ -382,10 +419,17 @@ NUCLEO.aba('cronograma', {
     return NUCLEO.folha(`
       ${NUCLEO.secao('01', 'Curva S do desembolso previsto', `
         <svg viewBox="0 0 ${largura} ${altura}" style="width:100%;height:auto;display:block" role="img" aria-label="Curva S do cronograma">
+          <defs>
+            <linearGradient id="gradCurvaS" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#3d63f5" stop-opacity="0.20"/>
+              <stop offset="100%" stop-color="#3d63f5" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
           ${grades}
+          <polygon points="${area}" fill="url(#gradCurvaS)"/>
           ${rotulosMes}
-          <polyline points="${pontos}" fill="none" stroke="var(--tinta)" stroke-width="2"/>
-          ${acumulados.map((v, i) => `<circle cx="${px(i).toFixed(1)}" cy="${py(v).toFixed(1)}" r="2.5" fill="var(--tinta)"/>`).join('')}
+          <polyline points="${pontos}" fill="none" stroke="var(--brand)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+          ${acumulados.map((v, i) => `<circle cx="${px(i).toFixed(1)}" cy="${py(v).toFixed(1)}" r="${i === acumulados.length - 1 ? 4 : 2.6}" fill="#fff" stroke="var(--brand)" stroke-width="2"/>`).join('')}
         </svg>
         <div class="mini mudo mt">${cron.meses.length} competências · total ${NUCLEO.fmt.brl(total)}</div>
       `)}

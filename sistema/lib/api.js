@@ -782,7 +782,7 @@ async function handle(req, res, url, body) {
     const marco = q.get('marco') || `${anoRef}-01`;
     const distribuicao = q.get('distribuicao') === 'cronograma' ? 'cronograma' : 'linear';
     const aplicar = q.get('aplicar') !== '0';
-    const prova = q.get('prova') || 'declarada';
+    const prova = q.get('prova') || provaDoContrato(id);
 
     const ver = autos.verificar(c, { regime }, linhasParametros(), { anoRef, marco, provaCreditos: prova });
     const cron = carregarPlanilhas(id).cronograma;
@@ -842,10 +842,22 @@ async function handle(req, res, url, body) {
   /* ---- auditoria ---- */
   if (p === '/api/auditoria' && m === 'GET') {
     const contratoId = Number(url.searchParams.get('contrato')) || null;
-    const limite = Math.min(200, Number(url.searchParams.get('limite')) || 60);
-    const rows = contratoId
-      ? db.prepare('SELECT * FROM auditoria WHERE contrato_id = ? ORDER BY id DESC LIMIT ?').all(contratoId, limite)
-      : db.prepare('SELECT * FROM auditoria ORDER BY id DESC LIMIT ?').all(limite);
+    const limite = Math.min(200, Math.max(1, Number(url.searchParams.get('limite')) || 60));
+    let rows;
+    if (auth.veTudo(user)) {
+      rows = contratoId
+        ? db.prepare('SELECT * FROM auditoria WHERE contrato_id = ? ORDER BY id DESC LIMIT ?').all(contratoId, limite)
+        : db.prepare('SELECT * FROM auditoria ORDER BY id DESC LIMIT ?').all(limite);
+    } else {
+      /* Quem não vê o acervo inteiro só lê a trilha dos próprios contratos.
+         Sem isto, a contratada alcançava a auditoria global do órgão. */
+      const sc = auth.escopo(user, 'c');
+      const ids = db.prepare(`SELECT c.id FROM contratos c WHERE ${sc.sql}`).all(...sc.args).map((x) => x.id);
+      const alvo = contratoId ? ids.filter((x) => x === contratoId) : ids;
+      if (!alvo.length) return json(res, 200, []);
+      const ph = alvo.map(() => '?').join(',');
+      rows = db.prepare(`SELECT * FROM auditoria WHERE contrato_id IN (${ph}) ORDER BY id DESC LIMIT ?`).all(...alvo, limite);
+    }
     return json(res, 200, rows.map((a) => ({
       id: a.id, usuario: a.usuario_nome, contratoId: a.contrato_id, entidade: a.entidade,
       entidadeId: a.entidade_id, acao: a.acao, detalhe: a.detalhe, criadoEm: a.criado_em
@@ -887,18 +899,20 @@ async function handle(req, res, url, body) {
     const sc = auth.escopo(user, 'c');
     const rows = db.prepare(`${SELECT_CONTRATO} WHERE ${sc.sql}`).all(...sc.args);
     const linhas = linhasParametros();
-    const anoRef = num(url.searchParams.get('anoRef'), 2027);
+    const anoRef = Math.min(2033, Math.max(2026, num(url.searchParams.get('anoRef'), 2027)));
 
     const itens = rows.map((r) => {
       const c = contratoParaApi(r);
       const empresa = { regime: r.empresa_regime || c.regimeProposta || 'presumido' };
+      const docs = db.prepare('SELECT * FROM documentos WHERE contrato_id = ? ORDER BY id DESC').all(c.id);
       let v;
       try {
         v = autos.verificar(c, empresa, linhas, { anoRef, provaCreditos: provaDoContrato(c.id) });
       } catch {
-        v = { veredito: { chave: 'inconclusivo', titulo: 'Inconclusivo' }, pleito: { valor: 0, percentual: 0 }, entrada: { saldo: 0 } };
+        v = { veredito: { chave: 'inconclusivo', titulo: 'Inconclusivo' }, pleito: { valor: 0, percentual: 0 }, entrada: { saldo: 0 }, pendencias: [] };
       }
-      const docs = db.prepare('SELECT COUNT(*) AS n FROM documentos WHERE contrato_id = ?').get(c.id).n;
+      const pendInstrucao = autos.pendencias(c, empresa, carregarPlanilhas(c.id), docs).length;
+      const pendProva = v.pendencias ? v.pendencias.length : 0;
       return {
         id: c.id, nome: c.nome, numero: c.numero, processo: c.processo, orgao: c.orgao,
         unidade: c.unidade, esfera: c.esfera, tipo: c.tipo, status: c.status,
@@ -906,9 +920,12 @@ async function handle(req, res, url, body) {
         contratada: r.empresa_razao, regime: empresa.regime,
         veredito: v.veredito.chave, vereditoTitulo: v.veredito.titulo,
         pleitoRs: v.pleito.valor, pleitoPct: v.pleito.percentual,
+        pleitoBruto: v.pleito.bruto != null ? v.pleito.bruto : v.pleito.valor,
+        credito: v.pleito.deducaoCredito != null ? v.pleito.deducaoCredito : 0,
         trilha: v.trilha ? v.trilha.chave : null,
-        pendencias: v.pendencias ? v.pendencias.length : 0,
-        documentos: docs,
+        pendencias: pendProva + pendInstrucao,
+        pendProva, pendInstrucao,
+        documentos: docs.length,
         dataFim: c.dataFim
       };
     });
@@ -916,6 +933,26 @@ async function handle(req, res, url, body) {
     const soma = (k) => itens.reduce((s, i) => s + (Number(i[k]) || 0), 0);
     const porClasse = {};
     for (const i of itens) porClasse[i.veredito] = (porClasse[i.veredito] || 0) + 1;
+
+    /* Série da carteira 2026–2033: o mesmo verificar, ano a ano, somado.
+       Cada ponto é o efeito líquido somado da carteira se aquele fosse o
+       exercício de referência — é o gráfico principal do painel. */
+    const serie = [];
+    for (let ano = 2026; ano <= 2033; ano++) {
+      let total = 0;
+      let comEfeito = 0;
+      for (const r of rows) {
+        const c = contratoParaApi(r);
+        const empresa = { regime: r.empresa_regime || c.regimeProposta || 'presumido' };
+        try {
+          const v = autos.verificar(c, empresa, linhas, { anoRef: ano, provaCreditos: provaDoContrato(c.id) });
+          const val = Number(v.pleito.valor) || 0;
+          total += val;
+          if (Math.abs(val) > 0.005) comEfeito++;
+        } catch { /* um contrato inválido não derruba o painel */ }
+      }
+      serie.push({ ano, pleito: Math.round(total * 100) / 100, comEfeito });
+    }
 
     return json(res, 200, {
       anoRef,
@@ -925,8 +962,13 @@ async function handle(req, res, url, body) {
         saldo: soma('saldo'),
         pleito: soma('pleitoRs'),
         pendencias: soma('pendencias'),
+        pendProva: soma('pendProva'),
+        pendInstrucao: soma('pendInstrucao'),
+        instruidos: itens.filter((i) => i.pendInstrucao === 0).length,
+        conclusivos: itens.filter((i) => i.veredito !== 'inconclusivo').length,
         porClasse
       },
+      serie,
       itens
     });
   }

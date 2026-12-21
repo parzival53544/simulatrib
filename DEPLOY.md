@@ -51,10 +51,37 @@ O `render.yaml` na raiz já descreve o serviço inteiro.
 
 ---
 
+## Atualizar uma versão já publicada
+
+O Render redeploya sozinho a cada `git push` na branch `main`. Não há passo manual
+no painel:
+
+```bash
+cd "C:/Users/Airton/Desktop/simulador tributário 3"
+git status                      # conferir o que vai entrar
+git add -A
+git commit -m "descrição da mudança"
+git push
+```
+
+Acompanhe em **dashboard.render.com** → `simulatrib-sistema` → aba **Events**:
+aparece um evento `Deploy` em andamento e depois `live`. Em cerca de 1 minuto o
+endereço já serve a versão nova (se o serviço estiver dormindo, a primeira
+visita demora 30–60 s para acordar).
+
+Para conferir se a versão nova subiu, force o navegador a ignorar cache
+(`Ctrl+Shift+R`) — o servidor manda `no-cache` em `.js/.css/.html`, mas o
+navegador pode manter a aba antiga aberta.
+
+> **Atenção ao banco:** no plano gratuito o disco é efêmero. Todo deploy
+> re-semeia o banco (7 perfis, 5 contratos de demonstração). Contratos ou
+> parâmetros criados no site **se perdem a cada atualização**. Para preservar
+> dados, veja "O que esperar do plano gratuito" abaixo.
+
 ## Enviar o código
 
 ```bash
-cd "C:/Users/Airton/Desktop/simulador tributário 2"
+cd "C:/Users/Airton/Desktop/simulador tributário 3"
 git add -A
 git commit -m "Sistema de contratos v3: autos do processo"
 git push

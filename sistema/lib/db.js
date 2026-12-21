@@ -251,8 +251,12 @@ function hashSenha(senha, salt) {
 }
 
 function verificarSenha(senha, hash, salt) {
-  const h = crypto.scryptSync(senha, salt, 64).toString('hex');
-  return crypto.timingSafeEqual(Buffer.from(h, 'hex'), Buffer.from(hash, 'hex'));
+  const h = crypto.scryptSync(senha, salt, 64);
+  const alvo = Buffer.from(String(hash || ''), 'hex');
+  /* timingSafeEqual lança se os tamanhos diferem — hash corrompido no banco
+     virava erro 500 no login em vez de credencial inválida. */
+  if (alvo.length !== h.length) return false;
+  return crypto.timingSafeEqual(h, alvo);
 }
 
 /* -------------------------------- seed --------------------------------- */

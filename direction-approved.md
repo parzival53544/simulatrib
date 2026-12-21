@@ -112,3 +112,47 @@ Vídeo `video.mp4` — simulador em HTML, tema claro, cartões pastel, três reg
 **O que o Registro 3 prometeu e não foi feito:** nada do escopo visual. O que falta é conteúdo, não desenho — a planilha analítica do contrato-exemplo (as outras folhas de planilha já vêm preenchidas).
 
 **Temperatura, conferida na tela.** O carimbo continua sendo o único elemento de contraste alto; a tarja de protocolo, o único com cor saturada em repouso. Nas folhas de instituto, o vermelho e o verde só aparecem no carimbo, nos pontos da faixa de folhas e no sinal dos valores — nunca como fundo.
+
+---
+
+# Registro 5 — redesign "SaaS clara" (17/12/2026)
+
+**Pedido:** reanalisar o projeto inteiro, corrigir bugs e "adaptar o design geral
+do app pra um parecido com essa estética aqui" — acompanhado de uma captura de
+referência: painel SaaS claro, fundo cinza-azulado, barra lateral branca flutuante
+com ícones, cartões brancos arredondados com sombra leve, acento azul, chips de
+estatística, pills de status, tabela limpa e busca destacada.
+
+**Enquadramento na skill.** O usuário não pediu três direções: trouxe a
+referência visual e delegou a adaptação ("você está livre pra melhorar esse
+projeto"). A direção anterior ("autos do processo", Registro 3) permanece como
+*conteúdo* — carimbo, tarja, seções numeradas, memória de cálculo —, mas o
+*cromo* passa a ser o da referência. É evolução pedida pelo dono do produto, não
+troca de marca.
+
+**O que mudou de temperatura:**
+
+| Elemento | Registro 3 (autos) | Registro 5 (SaaS clara) | Por quê |
+|---|---|---|---|
+| Fundo | papel contínuo `#E9EAE4` | cinza-azulado `#F3F5FA` com cartões brancos | a referência separa moldura e conteúdo por superfície, não por filete |
+| Navegação | cabeçalho institucional fino | **sidebar branca flutuante** com ícones, grupos rotulados, item ativo com barra azul e cartão de guia | leitura imediata de onde se está; o guia vira chamada visível |
+| Acento | tinta `#0E1C1A` | azul `#3D63F5` (+50/600/700) | ação e navegação com uma cor só; o verde/vermelho continua reservado à decisão |
+| Tipografia | serifada no documento | sans Inter em tudo, mono tabular nos números | a referência é ferramenta de trabalho; a hierarquia vem de peso e espaço |
+| Cromo das folhas | folha contínua | `.folha` branca arredondada (18 px) com sombra leve | mantém a leitura de documento, agora dentro de um cartão |
+| Veredito | carimbo de filete duplo | **carimbo em cartão** colorido (fundo/borda semânticos) + pill de status | mesma semântica, contraste mais claro em tela |
+| Cabeçalho do contrato | capa de processo | **capa com KPIs** (saldo, valor, trilha, instrução) e migalha de navegação | responde "que contrato é este e em que pé está" antes da primeira rolagem |
+| Busca | ausente | **busca global** (Ctrl K) em contratos, glossário e páginas | a referência destaca a busca; em acervo com dezenas de contratos ela é necessária |
+| Anti-padrão evitado | gradiente roxo, ícone em círculo, sombra pesada | gradiente só na capa do login e no cartão do guia; ícones em linha (não em círculo colorido); sombras leves | a referência é sóbria; o acento não vira decoração |
+
+**O que foi preservado do Registro 3:** a ordem do processo (instrução → institutos
+→ saída), as 15 folhas, o carimbo único por página, a tarja de base legal, as
+seções numeradas 01/02/03, o tom de voz e o motor de cálculo intocado.
+
+**Tela por tela.** Login em duas colunas (capa azul com a equação do BDI + cartão
+branco com contas de demonstração); painel com quatro KPIs, gráfico de efeito
+líquido 2026–2033, registro por contrato, barras de veredito e gauge de instrução;
+contrato com capa em KPIs, abas em pílula e folhas no novo cromo; acervo com pills
+de regime e status.
+
+**O que ficou de fora:** tema escuro, gráfico de pizza, animações de entrada,
+ícones ilustrados. Nada disso ajuda a decidir.

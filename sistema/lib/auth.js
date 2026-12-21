@@ -23,7 +23,11 @@ function lerCookies(req) {
   const out = {};
   for (const parte of raw.split(';')) {
     const i = parte.indexOf('=');
-    if (i > 0) out[parte.slice(0, i).trim()] = decodeURIComponent(parte.slice(i + 1).trim());
+    if (i > 0) {
+      const chave = parte.slice(0, i).trim();
+      try { out[chave] = decodeURIComponent(parte.slice(i + 1).trim()); }
+      catch { out[chave] = parte.slice(i + 1).trim(); }
+    }
   }
   return out;
 }

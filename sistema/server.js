@@ -57,9 +57,15 @@ function servirEstatico(req, res, url) {
       return res.end('404 — não encontrado');
     }
     const ext = path.extname(file).toLowerCase();
+    /* Código do app nunca deve ficar preso em cache de uma hora: um deploy
+       novo ficaria servindo JS/CSS antigos para quem já tinha aberto o app. */
+    const semCache = ['.html', '.js', '.css', '.json'].includes(ext);
     res.writeHead(200, {
       'Content-Type': MIME[ext] || 'application/octet-stream',
-      'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=3600'
+      'Cache-Control': semCache ? 'no-cache' : 'public, max-age=3600',
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'same-origin',
+      'X-Frame-Options': 'SAMEORIGIN'
     });
     res.end(buf);
   });

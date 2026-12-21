@@ -6,9 +6,41 @@
    conclusão — na ordem em que o processo é instruído. Nenhuma delas mistura
    institutos: reajuste não prova desequilíbrio, repactuação não se aplica a
    obra comum, aditivo não consome limite que não é dele.
+
+   Estado: tudo o que é digitado ou calculado fica guardado POR CONTRATO
+   (INSTITUTOS.estado[id]) e as premissas da verificação vivem em
+   CONTRATO.opcoes[id], para que trocar de aba ou de contrato não perca o
+   que o operador acabou de informar.
    ========================================================================= */
 
 const INSTITUTOS = window.INSTITUTOS = {};
+
+INSTITUTOS.estado = INSTITUTOS.estado || {};
+
+function est(id) {
+  const k = String(id);
+  if (!INSTITUTOS.estado[k]) INSTITUTOS.estado[k] = {};
+  return INSTITUTOS.estado[k];
+}
+
+function guardar(id, tipo, dados, r) {
+  est(id)[tipo] = { dados: dados || {}, r: r || null, calculado: true };
+}
+
+function foiCalculado(id, tipo) {
+  const e = est(id)[tipo];
+  return !!(e && e.calculado);
+}
+
+function resultado(id, tipo) {
+  const e = est(id)[tipo];
+  return e ? e.r : null;
+}
+
+function dadosDe(id, tipo) {
+  const e = est(id)[tipo];
+  return e ? e.dados || {} : {};
+}
 
 /* ------------------------- utilidades de folha -------------------------- */
 
@@ -35,11 +67,11 @@ function controlesVerificacao(v, id, tipo) {
 }
 
 function blocoTrilha(v) {
-  return `<div class="tarja ${v.trilha.chave === 'especial' ? 'tarja-mais' : v.trilha.chave === 'precificado' ? 'tarja-inconclusivo' : ''}" style="padding:12px 0 12px 14px">
+  return `<div class="tarja ${v.trilha.chave === 'especial' ? 'tarja-mais' : v.trilha.chave === 'precificado' ? 'tarja-inconclusivo' : ''}" style="padding:12px 14px 12px 14px">
     <div class="rotulo">${NUCLEO.esc(v.trilha.nome)}</div>
     <p class="pequeno" style="margin:6px 0 8px">${NUCLEO.esc(v.trilha.motivo)} ${NUCLEO.esc(v.trilha.resumo)}</p>
     <ul class="lista-marcada">${v.trilha.base.map((b) => `<li class="mini">${NUCLEO.esc(b)}</li>`).join('')}</ul>
-    <div class="mini mudo mt" style="margin-top:8px">${NUCLEO.esc(v.trilha.prazo)}</div>
+    <div class="mini mudo" style="margin-top:8px">${NUCLEO.esc(v.trilha.prazo)}</div>
   </div>`;
 }
 
@@ -152,15 +184,16 @@ NUCLEO.aba('revisao', {
   rotulo: 'Revisão', grupo: 'institutos',
   render: async ({ id, autos }) => {
     const v = autos.verificacao;
+    const d = dadosDe(id, 'revisao');
 
     return NUCLEO.folha(`
       ${NUCLEO.secao('01', 'Fato gerador', `
         <p class="pequeno">A revisão exige fato superveniente que altere a equação original. Na reforma do consumo, o fato é a alteração da carga tributária efetiva — comprovada, não presumida pela alíquota nominal.</p>
         <div class="grade grade-2">
           ${NUCLEO.campo({ nome: 'fatoGerador', rotulo: 'Fato gerador', tipo: 'textarea', linhas: 2,
-            valor: 'Alteração da carga tributária efetiva pela entrada em vigor da CBS em 01/01/2027, com extinção de PIS/COFINS e IBS em fase de teste.',
+            valor: d.fatoGerador || 'Alteração da carga tributária efetiva pela entrada em vigor da CBS em 01/01/2027, com extinção de PIS/COFINS e IBS em fase de teste.',
             ajuda: { t: 'Fato gerador', d: 'Descreva o acontecimento e sua data. É o que a Administração examina primeiro: sem fato, não há revisão — há reajuste ou nada.', ex: 'Entrada em vigor da CBS em 01/01/2027, com extinção de PIS/COFINS.' } })}
-          ${NUCLEO.campo({ nome: 'dataFato', rotulo: 'Data do fato', tipo: 'date', valor: '2027-01-01',
+          ${NUCLEO.campo({ nome: 'dataFato', rotulo: 'Data do fato', tipo: 'date', valor: d.dataFato || '2027-01-01',
             ajuda: { t: 'Data do fato', d: 'Marco a partir do qual o novo regime se aplica. Só o saldo executado depois dele entra na conta.', ex: '01/01/2027' } })}
         </div>
         <div class="mt">
@@ -208,19 +241,28 @@ NUCLEO.aba('reajuste', {
   render: async ({ id, autos }) => {
     const c = autos.contrato;
     const indices = NUCLEO.estado.meta.indices;
-    const r = INSTITUTOS.ultimoReajuste || null;
+    const r = resultado(id, 'reajuste');
+    const d = dadosDe(id, 'reajuste');
+    const atual = {
+      indice: d.indice || c.indiceReajuste || 'incc',
+      dataBase: d.dataBase || c.dataBaseReajuste || c.dataProposta,
+      dataReajuste: d.dataReajuste || '2027-01-01',
+      indiceBase: d.indiceBase != null ? d.indiceBase : 100,
+      indiceAtual: d.indiceAtual != null ? d.indiceAtual : 108,
+      valorBase: d.valorBase != null ? d.valorBase : autos.capa.saldo
+    };
 
     const form = `<div class="grade grade-3">
-      ${NUCLEO.campo({ nome: 'indice', rotulo: 'Índice pactuado', tipo: 'select', valor: c.indiceReajuste || 'incc',
+      ${NUCLEO.campo({ nome: 'indice', rotulo: 'Índice pactuado', tipo: 'select', valor: atual.indice,
         opcoes: indices.map((i) => ({ valor: i.id, rotulo: i.nome })),
         ajuda: { t: 'Índice', d: 'O edital define o índice e a data-base. Sem índice pactuado, não há reajuste — há revisão.', ex: 'INCC-DI para obras; IPCA para despesas em geral.' } })}
-      ${NUCLEO.campo({ nome: 'dataBase', rotulo: 'Data-base', tipo: 'date', valor: c.dataBaseReajuste || c.dataProposta,
+      ${NUCLEO.campo({ nome: 'dataBase', rotulo: 'Data-base', tipo: 'date', valor: atual.dataBase,
         ajuda: { t: 'Data-base', d: 'Vinculada à data do orçamento estimado. É dela que corre o prazo de doze meses.', ex: 'Orçamento de 01/10/2024 → primeiro reajuste em 01/10/2025.' } })}
-      ${NUCLEO.campo({ nome: 'dataReajuste', rotulo: 'Data do reajuste', tipo: 'date', valor: '2027-01-01' })}
-      ${NUCLEO.campo({ nome: 'indiceBase', rotulo: 'Número-índice na data-base', tipo: 'number', passo: '0.0001', valor: 100,
+      ${NUCLEO.campo({ nome: 'dataReajuste', rotulo: 'Data do reajuste', tipo: 'date', valor: atual.dataReajuste })}
+      ${NUCLEO.campo({ nome: 'indiceBase', rotulo: 'Número-índice na data-base', tipo: 'number', passo: '0.0001', valor: atual.indiceBase,
         ajuda: { t: 'Número-índice', d: 'O valor do índice na data-base e na data do reajuste. Não é a variação percentual: é o número publicado.', ex: 'INCC 100 em 10/2024 e 108 em 10/2026.' } })}
-      ${NUCLEO.campo({ nome: 'indiceAtual', rotulo: 'Número-índice atual', tipo: 'number', passo: '0.0001', valor: 108 })}
-      ${NUCLEO.campo({ nome: 'valorBase', rotulo: 'Valor a reajustar (R$)', tipo: 'number', passo: '0.01', valor: autos.capa.saldo,
+      ${NUCLEO.campo({ nome: 'indiceAtual', rotulo: 'Número-índice atual', tipo: 'number', passo: '0.0001', valor: atual.indiceAtual })}
+      ${NUCLEO.campo({ nome: 'valorBase', rotulo: 'Valor a reajustar (R$)', tipo: 'number', passo: '0.01', valor: atual.valorBase,
         ajuda: { t: 'Valor a reajustar', d: 'Em regra, o saldo ainda não executado. Reajustar medição já paga é erro de conta.', ex: 'Saldo de R$ 555.303,93' } })}
     </div>
     <div class="btn-grupo">
@@ -229,7 +271,7 @@ NUCLEO.aba('reajuste', {
       <button class="btn btn-claro" data-parecer="${id}" data-tipo="reajuste" data-formato="pdf">Parecer em PDF</button>
     </div>`;
 
-    const resultado = r ? `
+    const resultadoBloco = r ? `
       ${NUCLEO.secao('02', 'Resultado', `
         <div class="veredito-bloco">
           <div class="veredito-texto">
@@ -237,7 +279,7 @@ NUCLEO.aba('reajuste', {
             <p>${NUCLEO.esc(r.conclusao)}</p>
             <p class="pequeno mudo">Intervalo de ${r.meses} meses desde a data-base; mínimo de ${r.periodicidade} meses (Lei 10.192/2001, art. 2º).</p>
           </div>
-          <div>${NUCLEO.carimbo(r.aplicavel ? 'menos' : 'inconclusivo', NUCLEO.fmt.brl(r.novoValor, 0), r.aplicavel ? `+${NUCLEO.fmt.brl(r.delta, 0)}` : 'sem efeito')}</div>
+          <div>${NUCLEO.carimbo(r.aplicavel ? 'info' : 'inconclusivo', NUCLEO.fmt.brl(r.novoValor, 0), r.aplicavel ? `+${NUCLEO.fmt.brl(r.delta, 0)}` : 'sem efeito', r.aplicavel ? 'Reajuste aplicável' : 'Reajuste não aplicável')}</div>
         </div>
         <div class="metricas" style="margin-top:20px">
           <div><div class="num-rotulo">Valor base</div><div class="num-medio">${NUCLEO.fmt.brl(r.valorBase)}</div></div>
@@ -259,7 +301,7 @@ NUCLEO.aba('reajuste', {
       ${NUCLEO.secao('01', 'Dados do reajuste', form, {
         sub: 'Reajuste não exige prova de desequilíbrio: é aplicação automática do índice pactuado sobre as parcelas futuras.'
       })}
-      ${resultado}
+      ${resultadoBloco}
     `);
   }
 });
@@ -270,15 +312,17 @@ NUCLEO.aba('repactuacao', {
   rotulo: 'Repactuação', grupo: 'institutos',
   render: async ({ id, autos }) => {
     const c = autos.contrato;
-    const r = INSTITUTOS.ultimaRepactuacao || null;
-    const elegivel = !!c.deducaoExclusiva;
+    const r = resultado(id, 'repactuacao');
+    const d = dadosDe(id, 'repactuacao');
+    const tipoSel = d.tipoObjeto || c.tipo;
+    const elegivel = tipoSel === 'servico_continuado';
 
     const form = `<div class="grade grade-3">
-      ${NUCLEO.campo({ nome: 'tipoObjeto', rotulo: 'Enquadramento do objeto', tipo: 'select', valor: c.tipo,
+      ${NUCLEO.campo({ nome: 'tipoObjeto', rotulo: 'Enquadramento do objeto', tipo: 'select', valor: d.tipoObjeto || c.tipo,
         opcoes: NUCLEO.estado.meta.tiposObjeto.map((t) => ({ valor: t.id, rotulo: t.nome })),
         ajuda: { t: 'Enquadramento', d: 'Repactuação só cabe em serviço continuado com dedicação exclusiva ou predominância de mão de obra. Em obra comum, o caminho é reajuste ou revisão.', ex: 'Limpeza urbana com dedicação exclusiva → cabe. Reforma de escola → não cabe.' } })}
-      ${NUCLEO.campo({ nome: 'dataBaseRep', rotulo: 'Data-base da categoria (CCT)', tipo: 'date', valor: c.dataBaseReajuste })}
-      ${NUCLEO.campo({ nome: 'dataRep', rotulo: 'Data do pedido', tipo: 'date', valor: '2027-01-01' })}
+      ${NUCLEO.campo({ nome: 'dataBaseRep', rotulo: 'Data-base da categoria (CCT)', tipo: 'date', valor: d.dataBaseRep || c.dataBaseReajuste })}
+      ${NUCLEO.campo({ nome: 'dataRep', rotulo: 'Data do pedido', tipo: 'date', valor: d.dataRep || '2027-01-01' })}
     </div>
     ${!elegivel ? NUCLEO.avisoLinha('O contrato não está marcado como serviço com dedicação exclusiva de mão de obra. Se for o caso, marque em Dados → editar contrato; se não for, use reajuste ou revisão.', 'alerta', '!') : ''}
     ${r && r.itens && r.itens.length ? `
@@ -288,7 +332,7 @@ NUCLEO.aba('repactuacao', {
           `<span class="pequeno">${NUCLEO.esc(i.descricao)}</span>`,
           `<span class="mono">${NUCLEO.fmt.brl(i.valor)}</span>`,
           `<input class="campo-entrada mono" style="width:90px" type="number" step="0.01" value="${i.variacaoPct}" data-item-rep="${k}">`,
-          `<input type="checkbox" data-item-elegivel="${k}" ${i.elegivel ? 'checked' : ''} style="width:16px;height:16px;accent-color:#0E1C1A">`,
+          `<input type="checkbox" data-item-elegivel="${k}" ${i.elegivel ? 'checked' : ''} style="width:16px;height:16px;accent-color:#3d63f5">`,
           `<span class="mono">${NUCLEO.fmt.brl(i.efeito)}</span>`
         ]), { fina: true })}</div>` : ''}
     <div class="btn-grupo mt">
@@ -297,7 +341,7 @@ NUCLEO.aba('repactuacao', {
       <button class="btn btn-claro" data-parecer="${id}" data-tipo="repactuacao" data-formato="pdf">Parecer em PDF</button>
     </div>`;
 
-    const resultado = r ? `
+    const resultadoBloco = r && foiCalculado(id, 'repactuacao') ? `
       ${NUCLEO.secao('02', 'Resultado', `
         <div class="veredito-bloco">
           <div class="veredito-texto">
@@ -305,7 +349,7 @@ NUCLEO.aba('repactuacao', {
             <p>${NUCLEO.esc(r.conclusao)}</p>
             <p class="pequeno mudo">${NUCLEO.esc(r.retro)}</p>
           </div>
-          <div>${NUCLEO.carimbo(r.aplicavel ? 'menos' : 'inconclusivo', NUCLEO.fmt.brl(r.totalNovo, 0), r.aplicavel ? `+${NUCLEO.fmt.brl(r.totalEfeito, 0)}` : 'sem efeito')}</div>
+          <div>${NUCLEO.carimbo(r.aplicavel ? 'info' : 'inconclusivo', NUCLEO.fmt.brl(r.totalNovo, 0), r.aplicavel ? `+${NUCLEO.fmt.brl(r.totalEfeito, 0)}` : 'sem efeito', r.aplicavel ? 'Repactuação aplicável' : 'Repactuação não aplicável')}</div>
         </div>
         ${r.alertas.length ? `<div class="mt">${r.alertas.map((a) => NUCLEO.avisoLinha(NUCLEO.esc(a), 'alerta', '!')).join('')}</div>` : ''}
       `)}
@@ -320,7 +364,7 @@ NUCLEO.aba('repactuacao', {
       ${NUCLEO.secao('01', 'Dados da repactuação', form, {
         sub: 'Recomposição analítica item a item, vinculada à data-base da categoria. Retroage à data-base.'
       })}
-      ${resultado}
+      ${resultadoBloco}
     `);
   }
 });
@@ -331,17 +375,18 @@ NUCLEO.aba('aditivo', {
   rotulo: 'Aditivo', grupo: 'institutos',
   render: async ({ id, autos }) => {
     const c = autos.contrato;
-    const r = INSTITUTOS.ultimoAditivo || null;
+    const r = resultado(id, 'aditivo');
+    const d = dadosDe(id, 'aditivo');
 
     const form = `<div class="grade grade-3">
-      ${NUCLEO.campo({ nome: 'tipoAditivo', rotulo: 'Tipo de alteração', tipo: 'select',
+      ${NUCLEO.campo({ nome: 'tipoAditivo', rotulo: 'Tipo de alteração', tipo: 'select', valor: d.tipoAditivo,
         opcoes: NUCLEO.estado.meta.tiposAditivo.map((t) => ({ valor: t.id, rotulo: t.nome })),
         ajuda: { t: 'Tipo de aditivo', d: 'Acréscimo e supressão consomem o limite de 25% (50% em reforma de edifício). Alteração qualitativa e prorrogação não consomem, mas exigem justificativa.', ex: 'Acréscimo de 12% em obra nova → consome 12 dos 25 pontos.' } })}
-      ${NUCLEO.campo({ nome: 'valorAditivo', rotulo: 'Valor do aditivo (R$)', tipo: 'number', passo: '0.01', valor: 0 })}
-      ${NUCLEO.campo({ nome: 'valorInicialAtualizado', rotulo: 'Valor inicial atualizado (R$)', tipo: 'number', passo: '0.01', valor: c.valorInicial,
+      ${NUCLEO.campo({ nome: 'valorAditivo', rotulo: 'Valor do aditivo (R$)', tipo: 'number', passo: '0.01', valor: d.valorAditivo != null ? d.valorAditivo : 0 })}
+      ${NUCLEO.campo({ nome: 'valorInicialAtualizado', rotulo: 'Valor inicial atualizado (R$)', tipo: 'number', passo: '0.01', valor: d.valorInicialAtualizado != null ? d.valorInicialAtualizado : c.valorInicial,
         ajuda: { t: 'Base do limite', d: 'O limite é medido sobre o valor inicial atualizado — não sobre o saldo nem sobre o valor já aditivado. Confundir a base é o erro que estoura o teto sem ninguém perceber.', ex: 'Contrato de R$ 1.000.000 → limite de R$ 250.000, mesmo que o saldo seja R$ 400.000.' } })}
-      ${NUCLEO.campo({ nome: 'aditivosAnteriores', rotulo: 'Aditivos anteriores (R$)', tipo: 'number', passo: '0.01', valor: c.aditivosAnteriores })}
-      ${NUCLEO.campo({ nome: 'reformaEdificio', rotulo: 'Reforma de edifício ou equipamento', tipo: 'checkbox', valor: c.reformaEdificio, dica: 'Libera 50% para acréscimo (art. 125).' })}
+      ${NUCLEO.campo({ nome: 'aditivosAnteriores', rotulo: 'Aditivos anteriores (R$)', tipo: 'number', passo: '0.01', valor: d.aditivosAnteriores != null ? d.aditivosAnteriores : c.aditivosAnteriores })}
+      ${NUCLEO.campo({ nome: 'reformaEdificio', rotulo: 'Reforma de edifício ou equipamento', tipo: 'checkbox', valor: d.reformaEdificio != null ? d.reformaEdificio : c.reformaEdificio, dica: 'Libera 50% para acréscimo (art. 125).' })}
     </div>
     <div class="btn-grupo">
       <button class="btn" data-calcular-aditivo="${id}">Verificar limite</button>
@@ -349,7 +394,7 @@ NUCLEO.aba('aditivo', {
       <button class="btn btn-claro" data-parecer="${id}" data-tipo="aditivo" data-formato="pdf">Parecer em PDF</button>
     </div>`;
 
-    const resultado = r ? `
+    const resultadoBloco = r ? `
       ${NUCLEO.secao('02', 'Limite legal', `
         <div class="veredito-bloco">
           <div class="veredito-texto">
@@ -357,7 +402,7 @@ NUCLEO.aba('aditivo', {
             <p>${NUCLEO.esc(r.conclusao)}</p>
             <p class="pequeno mudo">Limite aplicável: ${NUCLEO.fmt.pctp(r.limite, 0)} sobre o valor inicial atualizado.</p>
           </div>
-          <div>${NUCLEO.carimbo(r.bloqueado ? 'mais' : 'menos', NUCLEO.fmt.pct(r.pctDepois, 2), r.bloqueado ? 'acima do limite' : `de ${r.limite}%`)}</div>
+          <div>${NUCLEO.carimbo(r.bloqueado ? 'mais' : 'info', NUCLEO.fmt.pct(r.pctDepois, 2), r.bloqueado ? 'acima do limite' : `de ${r.limite}%`, r.bloqueado ? 'Aditivo acima do limite' : 'Aditivo dentro do limite')}</div>
         </div>
         <div class="metricas" style="margin-top:20px">
           <div><div class="num-rotulo">Base do limite</div><div class="num-medio">${NUCLEO.fmt.brlCurto(r.valorInicialAtualizado)}</div></div>
@@ -377,7 +422,7 @@ NUCLEO.aba('aditivo', {
 
     return NUCLEO.folha(`
       ${NUCLEO.secao('01', 'Dados do aditivo', form, { sub: 'O limite é travado no cálculo: acréscimo acima do teto é nulo, e o sistema avisa antes de o gestor assinar.' })}
-      ${resultado}
+      ${resultadoBloco}
     `);
   }
 });
@@ -395,9 +440,9 @@ NUCLEO.aba('parecer', {
         <p class="pequeno" style="max-width:70ch">O parecer é montado a partir dos dados desta análise: identificação das partes, objeto, fato gerador e base legal, premissas com versão dos parâmetros, memória resumida, resultado, limites e campos de assinatura. Sai em .docx e .pdf com o mesmo conteúdo.</p>
         <div class="grade grade-2 mt">
           ${tipos.filter((t) => t.id !== 'verificacao').map((t) => `
-            <div style="border:1px solid var(--filete);padding:14px 16px">
+            <div class="mini-card" style="padding:16px 18px">
               <div class="forte pequeno">${NUCLEO.esc(t.rotulo)}</div>
-              <div class="mini mudo" style="margin:4px 0 10px">${NUCLEO.esc(t.base)}</div>
+              <div class="mini mudo" style="margin:4px 0 12px">${NUCLEO.esc(t.base)}</div>
               <div class="btn-grupo">
                 <button class="btn btn-claro btn-pequeno" data-parecer="${id}" data-tipo="${t.id}" data-formato="docx">Word</button>
                 <button class="btn btn-claro btn-pequeno" data-parecer="${id}" data-tipo="${t.id}" data-formato="pdf">PDF</button>
@@ -420,13 +465,13 @@ NUCLEO.aba('parecer', {
 
 /* ------------------------------ ações ----------------------------------- */
 
-async function baixarParecer(id, tipo, formato) {
+async function baixarParecer(id, tipo, formato, extras) {
   NUCLEO.avisar('Gerando documento…');
   const r = await fetch(`/api/contratos/${id}/parecer`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     credentials: 'same-origin',
-    body: JSON.stringify({ tipo, formato })
+    body: JSON.stringify({ tipo, formato, ...(extras || {}) })
   });
   if (!r.ok) {
     const t = await r.text();
@@ -454,41 +499,76 @@ function valoresDaAba() {
   return v;
 }
 
+/* Premissas usadas na verificação/revisão deste contrato — vão para a URL
+   do prontuário e para o parecer, para que tela e documento contem a mesma
+   história. */
+function opcoesContrato(id) {
+  const o = (CONTRATO.opcoes && CONTRATO.opcoes[String(id)]) || {};
+  return { ...o };
+}
+
+function salvarOpcoes(id, v) {
+  if (!CONTRATO.opcoes) CONTRATO.opcoes = {};
+  CONTRATO.opcoes[String(id)] = {
+    anoRef: Number(v.anoRef) || 2027,
+    prova: v.prova || undefined,
+    marco: v.marco || undefined
+  };
+}
+
 document.addEventListener('click', async (ev) => {
   const par = ev.target.closest('[data-parecer]');
   if (par) {
-    try { await baixarParecer(par.dataset.parecer, par.dataset.tipo, par.dataset.formato); }
+    const id = par.dataset.parecer;
+    const tipo = par.dataset.tipo;
+    const extras = { opcoes: opcoesContrato(id) };
+    if (tipo === 'revisao') {
+      const v = valoresDaAba();
+      if (v.fatoGerador) extras.fatoGerador = v.fatoGerador;
+      if (v.dataFato) extras.dataFato = v.dataFato;
+    }
+    if (tipo === 'reajuste') {
+      const e = est(id).reajuste;
+      if (e && e.dados) extras.opcoes = { ...extras.opcoes, ...e.dados };
+    }
+    if (tipo === 'repactuacao') {
+      const e = est(id).repactuacao;
+      if (e && e.dados) extras.opcoes = { ...extras.opcoes, ...e.dados };
+      if (e && e.r && e.r.itens) extras.opcoes = { ...extras.opcoes, itens: e.r.itens };
+    }
+    if (tipo === 'aditivo') {
+      const e = est(id).aditivo;
+      if (e && e.dados) extras.opcoes = { ...extras.opcoes, ...e.dados };
+    }
+    try { await baixarParecer(id, tipo, par.dataset.formato, extras); }
     catch (e) { NUCLEO.avisar(e.message, true); }
     return;
   }
 
+  /* Recalcular verificação/revisão: persiste as premissas escolhidas e
+     recarrega o prontuário com elas. Antes, o POST era descartado no
+     rotear() seguinte e o formulário voltava aos valores padrão. */
   const rec = ev.target.closest('[data-recalcular]');
   if (rec) {
+    const id = rec.dataset.recalcular;
     const v = valoresDaAba();
-    try {
-      const r = await NUCLEO.api('POST', `/api/contratos/${rec.dataset.recalcular}/${rec.dataset.tipo}`, {
-        opcoes: {
-          anoRef: Number(v.anoRef), provaCreditos: v.prova, marco: v.marco || undefined
-        }
-      });
-      if (rec.dataset.tipo === 'revisao') INSTITUTOS.ultimaRevisao = r;
-      CONTRATO.atual.autos.verificacao = r;
-      NUCLEO.rotear();
-    } catch (e) { NUCLEO.avisar(e.message, true); }
+    salvarOpcoes(id, v);
+    NUCLEO.avisar('Premissas aplicadas ao cálculo.');
+    NUCLEO.rotear();
     return;
   }
 
   const cr = ev.target.closest('[data-calcular-reajuste]');
   if (cr) {
+    const id = cr.dataset.calcularReajuste;
     const v = valoresDaAba();
+    const dados = {
+      indice: v.indice, dataBase: v.dataBase, dataReajuste: v.dataReajuste,
+      indiceBase: Number(v.indiceBase), indiceAtual: Number(v.indiceAtual), valorBase: Number(v.valorBase)
+    };
     try {
-      const r = await NUCLEO.api('POST', `/api/contratos/${cr.dataset.calcularReajuste}/reajuste`, {
-        opcoes: {
-          indice: v.indice, dataBase: v.dataBase, dataReajuste: v.dataReajuste,
-          indiceBase: Number(v.indiceBase), indiceAtual: Number(v.indiceAtual), valorBase: Number(v.valorBase)
-        }
-      });
-      INSTITUTOS.ultimoReajuste = r;
+      const r = await NUCLEO.api('POST', `/api/contratos/${id}/reajuste`, { opcoes: dados });
+      guardar(id, 'reajuste', dados, r);
       NUCLEO.rotear();
     } catch (e) { NUCLEO.avisar(e.message, true); }
     return;
@@ -496,6 +576,7 @@ document.addEventListener('click', async (ev) => {
 
   const cp = ev.target.closest('[data-calcular-repactuacao]');
   if (cp) {
+    const id = cp.dataset.calcularRepactuacao;
     const v = valoresDaAba();
     const itens = [];
     document.querySelectorAll('[data-item-rep]').forEach((el) => {
@@ -506,11 +587,13 @@ document.addEventListener('click', async (ev) => {
       const k = Number(el.dataset.itemElegivel);
       itens[k] = { ...(itens[k] || {}), elegivel: el.checked };
     });
-    const base = (INSTITUTOS.ultimaRepactuacao && INSTITUTOS.ultimaRepactuacao.itens) || [];
+    const anterior = resultado(id, 'repactuacao');
+    const base = (anterior && anterior.itens) || [];
+    const dados = { tipoObjeto: v.tipoObjeto, dataBase: v.dataBaseRep, dataRepactuacao: v.dataRep };
     try {
-      const r = await NUCLEO.api('POST', `/api/contratos/${cp.dataset.calcularRepactuacao}/repactuacao`, {
+      const r = await NUCLEO.api('POST', `/api/contratos/${id}/repactuacao`, {
         opcoes: {
-          tipoObjeto: v.tipoObjeto, dataBase: v.dataBaseRep, dataRepactuacao: v.dataRep,
+          tipoObjeto: dados.tipoObjeto, dataBase: dados.dataBase, dataRepactuacao: dados.dataRepactuacao,
           itens: base.map((i, k) => ({
             descricao: i.descricao, grupo: i.grupo, valor: i.valor,
             variacaoPct: itens[k] && itens[k].variacaoPct != null ? itens[k].variacaoPct : i.variacaoPct,
@@ -518,7 +601,7 @@ document.addEventListener('click', async (ev) => {
           }))
         }
       });
-      INSTITUTOS.ultimaRepactuacao = r;
+      guardar(id, 'repactuacao', dados, r);
       NUCLEO.rotear();
     } catch (e) { NUCLEO.avisar(e.message, true); }
     return;
@@ -526,29 +609,38 @@ document.addEventListener('click', async (ev) => {
 
   const ca = ev.target.closest('[data-calcular-aditivo]');
   if (ca) {
+    const id = ca.dataset.calcularAditivo;
     const v = valoresDaAba();
+    const dados = {
+      tipoAditivo: v.tipoAditivo, valorAditivo: Number(v.valorAditivo),
+      valorInicialAtualizado: Number(v.valorInicialAtualizado),
+      aditivosAnteriores: Number(v.aditivosAnteriores),
+      reformaEdificio: !!v.reformaEdificio
+    };
     try {
-      const r = await NUCLEO.api('POST', `/api/contratos/${ca.dataset.calcularAditivo}/aditivo`, {
+      const r = await NUCLEO.api('POST', `/api/contratos/${id}/aditivo`, {
         opcoes: {
-          tipo: v.tipoAditivo, valor: Number(v.valorAditivo),
-          valorInicialAtualizado: Number(v.valorInicialAtualizado),
-          aditivosAnteriores: Number(v.aditivosAnteriores),
-          reformaEdificio: !!v.reformaEdificio
+          tipo: dados.tipoAditivo, valor: dados.valorAditivo,
+          valorInicialAtualizado: dados.valorInicialAtualizado,
+          aditivosAnteriores: dados.aditivosAnteriores,
+          reformaEdificio: dados.reformaEdificio
         }
       });
-      INSTITUTOS.ultimoAditivo = r;
+      guardar(id, 'aditivo', dados, r);
       NUCLEO.rotear();
     } catch (e) { NUCLEO.avisar(e.message, true); }
   }
 });
 
-/* Ao abrir repactuação pela primeira vez, carrega os itens da planilha. */
+/* Ao abrir repactuação pela primeira vez neste contrato, carrega os itens
+   da planilha de custos para o formulário. */
 const renderOriginal = NUCLEO.abas.repactuacao.render;
 NUCLEO.abas.repactuacao.render = async function (ctx) {
-  if (!INSTITUTOS.ultimaRepactuacao) {
+  if (!resultado(ctx.id, 'repactuacao')) {
     try {
       const r = await NUCLEO.api('GET', `/api/contratos/${ctx.id}/repactuacao`);
-      INSTITUTOS.ultimaRepactuacao = r;
+      const e = est(ctx.id);
+      e.repactuacao = { dados: e.repactuacao ? e.repactuacao.dados || {} : {}, r, calculado: false };
     } catch { /* segue sem itens */ }
   }
   return renderOriginal(ctx);

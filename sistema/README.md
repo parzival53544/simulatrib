@@ -140,13 +140,14 @@ sistema/
   core/planilha.js medicoes.js parecer.js
   public/
     index.html           carrega 4 módulos
-    autos.css            sistema visual "autos do processo"
-    nucleo.js            cromo, componentes, rotas, telas de acervo
+    autos.css            sistema visual "SaaS clara" (v4) — tokens, shell, componentes
+    nucleo.js            cromo (sidebar, topbar, busca Ctrl K), gráficos, rotas, acervo
     contrato.js          capa, divisórias, folhas de instrução
     institutos.js        as 5 folhas de instituto + parecer
     saida.js             medições, cenários, processo
     simulador.html       simulador de regimes da v1, embutido
   tools/shoot.js         QA visual: screenshot via DevTools do Chrome
+  tools/ui-check.js      QA de interação: 24 verificações de rotas, abas, fluxos e mobile
   tests/core.test.js     128 testes de regressão
   tests/fixtures/        planilhas de exemplo
   data/simulatrib.db     banco (criado no primeiro start)
@@ -157,8 +158,15 @@ sistema/
 ## Testes
 
 ```bash
-node tests/core.test.js    # 128 testes do motor
+node tests/core.test.js    # 128 testes do motor (não precisa do servidor)
+
+# com o servidor no ar (http://127.0.0.1:4173):
+node tools/ui-check.js     # 24 verificações de interface via Chrome DevTools
 ```
+
+O `ui-check.js` percorre as rotas de acervo, abre as 15 abas de dois contratos,
+testa o `Recalcular` persistente, o reajuste e o aditivo por contrato, a busca
+global, a gaveta mobile em 390 px e ausência de erros de console.
 
 O visual se confere com `tools/shoot.js`, que usa o Chrome já instalado:
 

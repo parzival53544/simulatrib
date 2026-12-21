@@ -14,7 +14,11 @@ NUCLEO.aba('medicoes', {
   rotulo: 'Medições', grupo: 'saida',
   render: async ({ id, autos }) => {
     const v = autos.verificacao;
-    const q = `anoRef=${v.entrada.anoRef}&marco=${v.entrada.marco}&prova=${v.creditos.prova}`;
+    const cron = autos.planilhas && autos.planilhas.cronograma;
+    const temCron = !!(cron && cron.linhas && cron.linhas.length);
+    /* Com cronograma físico-financeiro importado, cada competência recebe o
+       avanço previsto — não o rateio linear. Sem ele, o rateio linear. */
+    const q = `anoRef=${v.entrada.anoRef}&marco=${v.entrada.marco}&prova=${v.creditos.prova}${temCron ? '&distribuicao=cronograma' : ''}`;
     let m;
     try {
       m = await NUCLEO.api('GET', `/api/contratos/${id}/medicoes?${q}`);
@@ -57,7 +61,7 @@ NUCLEO.aba('medicoes', {
         [{ rotulo: 'Competência' }, { rotulo: '% físico', num: true }, { rotulo: 'Base', num: true }, { rotulo: 'Valor', num: true },
          { rotulo: 'CBS', num: true }, { rotulo: 'IBS', num: true }, { rotulo: 'ISS', num: true }, { rotulo: 'Líquido', num: true }],
         linhas, { fina: true, compacta: true }
-      ), { sub: `${m.meses.length} competências · marco ${NUCLEO.fmt.competencia(m.parametros.marco)} · distribuição ${m.parametros.distribuicao === 'cronograma' ? 'pelo cronograma' : 'linear'}` })}
+      ), { sub: `${m.meses.length} competências · marco ${NUCLEO.fmt.competencia(m.parametros.marco)} · distribuição ${m.parametros.distribuicao === 'cronograma' ? 'pelo cronograma físico-financeiro' : 'linear (sem cronograma importado)'}` })}
 
       ${NUCLEO.secao('03', 'Resumo por exercício (empenho)', NUCLEO.tabela(
         [{ rotulo: 'Exercício' }, { rotulo: 'Meses', num: true }, { rotulo: 'Valor', num: true }, { rotulo: 'Tributos', num: true }, { rotulo: 'T', num: true }],
@@ -83,18 +87,41 @@ NUCLEO.aba('cenarios', {
   render: async ({ autos }) => {
     const c = autos.cenarios;
     const maxAmplitude = Math.max(...c.eixos.map((e) => e.amplitude), 1);
+    const pos = (val) => Math.max(0, Math.min(100, 50 + (val / maxAmplitude) * 50));
+
+    const topo = `<div class="tornado-topo">
+      <div></div>
+      <div class="tornado-eixo">
+        <span style="left:0%">−${NUCLEO.fmt.brlCurto(maxAmplitude)}</span>
+        <span style="left:50%">0</span>
+        <span style="left:100%">+${NUCLEO.fmt.brlCurto(maxAmplitude)}</span>
+      </div>
+      <div style="text-align:right">Amplitude</div>
+    </div>`;
 
     const tornado = c.eixos.map((e) => {
-      const largura = Math.max(4, (e.amplitude / maxAmplitude) * 100);
-      const negativo = e.min.pleito < 0;
+      const minP = Math.min(e.min.pleito, e.max.pleito);
+      const maxP = Math.max(e.min.pleito, e.max.pleito);
+      const a = pos(minP);
+      const b = pos(maxP);
+      const left = Math.min(a, b);
+      const largura = Math.max(1.5, Math.abs(b - a));
+      const classe = maxP <= 0 ? 'neg' : minP >= 0 ? 'pos' : 'mista';
+      const base = pos(c.base.pleito);
+      /* No eixo misto a cor troca exatamente no zero — não no meio da faixa. */
+      const corte = largura > 0 ? Math.max(0, Math.min(100, ((50 - left) / largura) * 100)) : 50;
+      const estiloFaixa = classe === 'mista'
+        ? `left:${left.toFixed(2)}%;width:${largura.toFixed(2)}%;background:linear-gradient(90deg,var(--green) 0 ${corte.toFixed(1)}%,var(--red) ${corte.toFixed(1)}% 100%)`
+        : `left:${left.toFixed(2)}%;width:${largura.toFixed(2)}%`;
+      const direcao = minP < 0 && maxP > 0 ? 'cruza o zero' : maxP <= 0 ? 'para menos' : 'para mais';
       return `<div class="tornado-linha">
-        <div><span class="pequeno">${NUCLEO.esc(e.nome)}</span>
-          <div class="mini mudo">${NUCLEO.esc(String(e.min.valor))} → ${NUCLEO.esc(String(e.max.valor))}${e.unidade === '%' ? '%' : ''}</div></div>
-        <div class="tornado-barra">
+        <div class="tornado-nome">${NUCLEO.esc(e.nome)}<small>${direcao} · ${NUCLEO.esc(String(e.min.valor))} → ${NUCLEO.esc(String(e.max.valor))}${e.unidade === '%' ? '%' : ''}</small></div>
+        <div class="tornado-trilho" title="${NUCLEO.attr(`${NUCLEO.fmt.brl(minP)} a ${NUCLEO.fmt.brl(maxP)}`)}">
           <span class="tornado-zero" style="left:50%"></span>
-          <span class="tornado-ponto ${negativo ? 'neg' : 'pos'}" style="left:${negativo ? 50 - largura / 2 : 50}%;width:${largura / 2}%"></span>
+          <span class="tornado-faixa ${classe}" style="${estiloFaixa}"></span>
+          <span class="tornado-ponto" style="left:${base.toFixed(2)}%" title="Pleito na base"></span>
         </div>
-        <div class="mono pequeno agora">${NUCLEO.fmt.brlCurto(e.amplitude)}</div>
+        <div class="mono pequeno" style="text-align:right">${NUCLEO.fmt.brlCurto(e.amplitude)}</div>
       </div>`;
     }).join('');
 
@@ -108,8 +135,9 @@ NUCLEO.aba('cenarios', {
 
     return NUCLEO.folha(`
       ${NUCLEO.secao('01', 'O que mais move o resultado', `
-        <p class="pequeno" style="max-width:72ch">Cada eixo varia um parâmetro mantendo os outros. A barra mostra a amplitude do efeito líquido sobre o saldo — do pior ao melhor ponto do eixo.</p>
-        <div class="tornado mt">${tornado}</div>
+        <p class="pequeno" style="max-width:72ch">Cada eixo varia um parâmetro mantendo os outros. A barra mostra a amplitude do efeito líquido sobre o saldo — do pior ao melhor ponto do eixo. A linha escura marca o pleito na base.</p>
+        <div class="tornado mt">${topo}${tornado}</div>
+        <div class="mini mudo mt">Faixa verde: efeito para menos (redução de preço). Faixa vermelha: efeito para mais (acréscimo).</div>
       `, { sub: `Base: ${NUCLEO.fmt.brl(c.base.pleito)} (${NUCLEO.fmt.pct(c.base.pct, 2)}) sobre saldo de ${NUCLEO.fmt.brl(c.base.saldo)}` })}
 
       ${NUCLEO.secao('02', 'Série da transição 2026–2033', NUCLEO.tabela(
@@ -208,8 +236,8 @@ NUCLEO.aba('processo', {
     return NUCLEO.folha(`
       ${NUCLEO.secao('01', 'Situação do procedimento', `
         ${NUCLEO.metricas([
-          { rotulo: 'Trilha', valor: NUCLEO.esc(v.trilha.chave), nota: v.trilha.nome },
-          { rotulo: 'Conclusão', valor: NUCLEO.esc(v.veredito.chave), nota: v.veredito.titulo },
+          { rotulo: 'Trilha', valor: NUCLEO.esc(v.trilha.nome.replace('Trilha ', '')), nota: 'aplicável a este contrato' },
+          { rotulo: 'Conclusão', valor: NUCLEO.esc(v.veredito.chave.charAt(0).toUpperCase() + v.veredito.chave.slice(1)), nota: v.veredito.titulo },
           { rotulo: 'Pendências', valor: String(pendencias.length), nota: `${deInstrucao.length} de instrução · ${deConclusao.length} de prova` },
           { rotulo: 'Prazo', valor: especial ? '90 dias' : '—', nota: especial ? 'prorrogável uma vez' : 'sem prazo legal próprio' }
         ])}

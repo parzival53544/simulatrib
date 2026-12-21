@@ -54,117 +54,67 @@ Registro do que foi visto nas capturas e do que foi corrigido. Duas rodadas no d
 
 ---
 
-## Estado final
+## Rodada 5 — "SaaS clara" (desktop 1440 e mobile 390)
 
-- 42 testes de motor e 28 de interface passando
-- Sem erros de console em desktop e mobile
-- Sem rolagem horizontal em 390 px e 1440 px
-- PDF com 10 páginas, sem página em branco
-- Contraste verificado nos temas claro e escuro
+**As três piores coisas encontradas nas capturas:**
 
----
+1. **"Guia e glossário" caía em "Não foi possível abrir esta folha"** — o
+   glossário chega da API como dicionário `{ chave: {t, d, ex} }` e a tela o
+   tratava como lista. A busca global tinha o mesmo defeito.
+   Correção: `glossarioLista()` normaliza a estrutura nos dois lugares.
+2. **A faixa de 15 abas cortava "Pareceres" em 1440 px** sem nenhuma pista de
+   que rolava. Correção: a faixa quebra em duas linhas no desktop e volta a rolar
+   na horizontal abaixo de 640 px.
+3. **A régua comparativa do BDI tinha o rótulo de valor invadindo o subtítulo**
+   da seção ("18,73%" sobre "Os dois métodos do roteiro…"). Correção: respiro de
+   96 px no topo da régua.
 
-# Rodada v2 — sistema de contratos (13/12/2026)
+**Outras correções nascidas da revisão visual:**
 
-Ferramenta: captura por Playwright em 1440×940 e 390×844, nove telas.
+4. Tornado de cenários: a faixa do eixo misto trocava de cor no meio da barra, e
+   não no zero; faltavam eixo com escala, marca do pleito na base e legenda.
+   Agora o corte da cor é calculado na posição exata do zero.
+5. Capa do contrato e folhas usavam markup antigo e fechavam `</main>` sobrando
+   depois do novo shell — corrigido junto com o redesenho da capa em KPIs.
+6. Topbar repetia "Administrador do órgão" em nome e papel; agora mostra o
+   e-mail quando coincidem.
+7. No celular, os quatro KPIs empilhavam um por tela; passaram a duas colunas
+   (uma coluna só abaixo de 400 px).
+8. A equação do BDI na capa do login quebrava linha no meio do badge; corpo
+   reduzido e badge sem quebra em telas estreitas.
+9. Medições não informavam a distribuição usada; agora dizem "pelo cronograma
+   físico-financeiro" ou "linear (sem cronograma importado)".
+10. Folha de processo exibia chaves cruas (`especial`, `menos`); viraram nomes
+    legíveis.
 
-## Rodada 1 — o que mais doía
-
-1. **Barras de comparação invisíveis** no painel e no BDI. A trilha aparecia, o preenchimento não. Causa: `.bar-fill` era `<span>` inline dentro de um `span` — `height: 100%` não se aplica a elemento inline. Correção: `display: block` na trilha e no preenchimento.
-2. **Painel do gestor vazio.** As quatro telas de contrato pertenciam ao admin e o escopo era admin-only. Um gestor logado via carteira zerada — o pior primeiro contato possível. Correção: admin e gestor enxergam o acervo.
-3. **Cenários de BDI mostrando "T = 0,00%".** O cliente recebia o objeto de tributos e formatava como número. Correção: o servidor passou a mandar a soma.
-
-## Rodada 2 — depois de corrigir
-
-1. **Tabela de contratos com nomes quebrando em três linhas** no desktop. Correção: largura mínima na primeira coluna, células numéricas sem quebra, coluna de empresa oculta abaixo de 1240 px, e veredito com rótulo curto ("Pleito viável" em vez de "Reequilíbrio favorável ao contratado").
-2. **Mobile: tabela de seis colunas espremida** com a coluna de veredito cortada e números truncados ("−0,9"). Primeira tentativa com `table-layout: fixed` piorou. Correção real: a tabela vira lista de cartões por CSS grid — nome e metadados na primeira linha, valor à esquerda e selo à direita na segunda.
-3. **Menu inferior com rótulos colidindo** ("Simulador BDI" sobre "Empresas"). Correção: rótulo curto alternativo no mobile, itens com `flex: 1 1 0`, elipse.
-
-## Rodada 3 — a última
-
-1. **Memória de cálculo exibindo "103,750%"** na primeira linha (o fator 1,0375 formatado como percentual). Correção: cada etapa passou a declarar seu tipo — fator, percentual ou moeda.
-2. **Eixo do gráfico com passos quebrados** (24% / 18% / 11% / 5%). Correção: passo calculado em 1 / 2 / 2,5 / 5 × 10ⁿ.
-3. **Premissa G = 0,30% sinalizada como "fora da faixa" do próprio TCU.** Uma premissa declarada não pode nascer em desacordo com a norma que a fundamenta. Correção: redistribuído para AC 2,40 + S 0,40 + R 0,55 + G 0,40 = 3,75%, mantendo o BDI de 23,48% intacto.
-
-## Estado final
-
-```
-Rolagem horizontal      0 px em 1440 e em 390
-Erros de console        nenhum (o 401 do /api/me no primeiro acesso é esperado)
-Contraste de texto      ≥ 4,5:1 nos dois temas
-Alvos de toque          ≥ 44 px no menu inferior
-BDI conferido           23,48 / 33,49 / 27,27 — exatos
-```
-
----
-
-# Rodada v3 — repaginação "autos do processo" (14/12/2026)
-
-Ferramenta: `tools/shoot.js` — Chrome headless via DevTools Protocol, com login
-por cookie. Capturas em 1440×1000, 1440×1600 e 390×844. Nove folhas revisadas.
-
-## Rodada 1 — a tela não abria
-
-1. **"Não foi possível abrir esta folha — `NUCLEO.selo is not a function`".**
-   Toda folha de contrato caía no estado de erro. Causa: os quinze componentes de
-   cromo (`folha`, `secao`, `carimbo`, `tabela`, `ficha`, `metricas`, `campo`,
-   `vazio`, `avisoLinha`, `selo`, `etiqueta`, `avisar`, `explica`, `shell`) eram
-   funções locais do núcleo e nunca foram exportadas em `NUCLEO.*` — os módulos
-   separados não as alcançavam. O estado de erro, ao menos, funcionou: mostrou a
-   mensagem dentro do cromo em vez de tela branca.
-2. **Cabeçalho com o nome duplicado** ("Administrador do órgão" duas vezes).
-   `contrato.js` tinha uma cópia própria do cabeçalho, que divergiu do original.
-   Correção: extraído para `NUCLEO.cabecalho` e reusado nos dois lugares.
-
-## Rodada 2 — desktop
-
-1. **Carimbo duplicado** na capa e na conclusão da verificação. Correção: na
-   folha de verificação o carimbo só aparece na conclusão; nas demais, na capa.
-2. **Quinze folhas estourando a faixa de abas** ("Cená…" cortado). Correção:
-   padding 13→10 px, corpo 13→12,5 px; a faixa rola com sombra na borda direita.
-3. **Régua comparativa com três BDIs amontoados** no canto esquerdo e rótulo
-   invadindo o subtítulo. Causa dupla: escala fixa de 15–40% e rótulos a 44/58 px
-   acima de um trilho de 34 px. Correção: escala derivada do menor e do maior
-   valor, e 34 px de respiro no topo.
-4. **Formato de moeda misturado**: `R$ 4,9 mi`, `−R$ 46.307`, `R$ −5.253` na
-   mesma tabela. Correção: sempre duas casas, sinal sempre antes do símbolo.
-5. **Rótulos de veredito em quatro linhas** na coluna de 96 px. Correção: rótulo
-   curto para coluna estreita e coluna de 118 px.
-
-## Rodada 3 — mobile 390
-
-1. **Marca e navegação sobrepostas** ("Simula**Painel**Contrato"). Abaixo de
-   ~430 px o cabeçalho não cabia. Correção: a marca não encolhe, a navegação rola
-   na horizontal, `--num-grande` reduz.
-2. **"R$ 11,86 mi" quebrando no meio** nas quatro figuras do painel. Correção:
-   abaixo de 480 px, uma figura por linha.
-
-## Rodada 4 — coerência de conteúdo
-
-1. **Contrato encerrado aparecia como "inconclusivo por falta de prova".**
-   Correção: saldo zero tem veredito próprio, avaliado antes do teste de prova.
-2. **Painel dizia "Pendências 0" com veredito inconclusivo por falta de prova.**
-   Correção: as pendências passaram a ser separadas em *de instrução* e *de prova*,
-   e a folha de processo mostra as duas.
-3. **Quatro folhas abrindo vazias no contrato-exemplo.** Correção: semeados sete
-   itens de planilha (total exato 1.850.000,00) e seis competências de cronograma
-   (total exato 555.303,93), passando pelos mesmos parsers da importação.
-
-## Estado final
+**Fluxos conferidos por `tools/ui-check.js` (24/24):**
 
 ```
-Testes de motor         128 (eram 106)
-Folhas conferidas       9 de 15 em captura
+Rotas de acervo (7)              painel, contratos, empresas, parâmetros, usuários, auditoria, guia
+Abas do contrato (2 × 15)        contrato 1 e contrato-exemplo 5, com aba marcada e sem overflow
+Recalcular                       persiste ano/marco/prova e sobrevive a sair e voltar
+Reajuste / aditivo               resultado exibido, formulário preservado, sem vazamento entre contratos
+Busca global                     encontra contrato por nome
+Mobile 390                       painel e contrato sem overflow; gaveta abre e fecha
+Console                          nenhum erro após o login
+```
+
+## Estado final (rodada 5)
+
+```
+Testes de motor         128 (inalterados)
+Verificações de UI      24 de 24 (tools/ui-check.js)
+Capturas revisadas      20 — login, painel, acervo, 15 abas, mobile 390
 Rolagem horizontal      0 px em 1440 e em 390
 Carimbos por tela       1
 BDI conferido           23,48 / 33,49 / 27,27 — exatos
 Crédito conferido       3,5407 por 100 de custo bruto
-Parecer                 .docx 58 KB e .pdf 22 KB, gerados e abertos
+Parecer                 .docx e .pdf, gerados sem dependência
 ```
 
 ## O que continua feio, e não é bug
 
 - A curva S é quase reta neste exemplo — é o dado, não o desenho.
-- O tornado de cenários não tem eixo nem linha de zero; as barras mostram
-  amplitude sem escala visível.
 - A folha "Composição analítica" abre vazia: falta semear a analítica do exemplo.
+- Contratos sem cronograma importado caem no rateio linear — é a regra, e a tela
+  agora declara qual distribuição usou.

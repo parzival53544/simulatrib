@@ -77,13 +77,26 @@ function simular(contrato = {}, empresa = {}, diagnostico = {}, opts = {}) {
   const fator = aplicar ? 1 + pleitoPct : 1;
 
   const valorContrato = Number(contrato.valorAtual || contrato.valorInicial || 0) || 0;
+  const saldoDeclarado = Number(contrato.saldo) || 0;
   const regime = (empresa && empresa.regime) || 'presumido';
   const iss = Number(contrato.iss != null ? contrato.iss : 5);
   const esfera = contrato.esfera || 'federal';
   const cprb = Number(contrato.cprb || 0);
 
-  const comps = competencias(contrato.dataInicio, contrato.dataFim, anoRef);
   const cols = distribuicao === 'cronograma' ? colunasDoCronograma(opts.cronograma) : null;
+
+  /* Com cronograma, as competências são as colunas dele: o cronograma descreve
+     o saldo a executar, não a vida inteira do contrato. Sem cronograma, vale
+     a vigência inteira rateada. */
+  let comps;
+  if (cols && Array.isArray(opts.cronograma.meses) && opts.cronograma.meses.length) {
+    comps = opts.cronograma.meses.map((chave) => {
+      const [a, m] = String(chave).split('-').map(Number);
+      return { ano: a, mes: m, chave: String(chave), rotulo: rotuloMes(a, m) };
+    });
+  } else {
+    comps = competencias(contrato.dataInicio, contrato.dataFim, anoRef);
+  }
 
   // base mensal
   let bases;
@@ -91,7 +104,7 @@ function simular(contrato = {}, empresa = {}, diagnostico = {}, opts = {}) {
   if (cols && cols.total > 0) {
     origemBase = 'cronograma';
     bases = comps.map((_, i) => (i < cols.valores.length ? cols.valores[i] : 0));
-    // se o cronograma cobre menos meses que a vigência, o resto fica zerado de propósito
+    // se o cronograma cobre menos meses que as competências, o resto fica zerado de propósito
   } else {
     origemBase = 'linear';
     const media = valorContrato / comps.length;
@@ -193,19 +206,21 @@ function simular(contrato = {}, empresa = {}, diagnostico = {}, opts = {}) {
     },
     meses,
     porAno,
-    avisos: avisos({ origemBase, valorContrato, valorAtual, cols, meses, marco })
+    avisos: avisos({ origemBase, valorContrato, saldoDeclarado, valorAtual, cols, meses, marco })
   };
 }
 
-function avisos({ origemBase, valorContrato, valorAtual, cols, meses, marco }) {
+function avisos({ origemBase, valorContrato, saldoDeclarado, valorAtual, cols, meses, marco }) {
   const out = [];
+  const referencia = origemBase === 'cronograma' && saldoDeclarado > 0 ? saldoDeclarado : valorContrato;
   if (origemBase === 'linear') {
     out.push('Sem cronograma físico-financeiro importado: o valor foi rateado em partes iguais entre as competências. Importe o cronograma para medir por avanço real.');
   } else if (cols && cols.valores.length < meses.length) {
-    out.push(`O cronograma cobre ${cols.valores.length} meses e a vigência tem ${meses.length}. As competências sem previsão ficaram zeradas.`);
+    out.push(`O cronograma cobre ${cols.valores.length} meses e as competências somam ${meses.length}. As competências sem previsão ficaram zeradas.`);
   }
-  if (valorContrato > 0 && Math.abs(valorAtual - valorContrato) / valorContrato > 0.01) {
-    out.push(`A soma das medições (${valorAtual.toFixed(2)}) difere do valor atual do contrato (${valorContrato.toFixed(2)}) em mais de 1%. Confira o cronograma e o valor contratual.`);
+  if (referencia > 0 && Math.abs(valorAtual - referencia) / referencia > 0.01) {
+    const nome = referencia === saldoDeclarado ? 'saldo declarado' : 'valor atual do contrato';
+    out.push(`A soma das medições (${valorAtual.toFixed(2)}) difere do ${nome} (${referencia.toFixed(2)}) em mais de 1%. Confira o cronograma e o valor contratual.`);
   }
   if (!meses.some((m) => m.reajustado)) {
     out.push(`Nenhuma competência a partir de ${marco} — o reequilíbrio não chegou a ser aplicado nesta simulação.`);
